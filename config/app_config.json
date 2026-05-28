@@ -1,0 +1,15 @@
+{
+  "software_name": "LangVoi Voice Studio (Online Edition)",
+  "window_title": "LangVoi Voice Studio (Online Edition) - Cloud AI Workstation",
+  "version": "2.0.0",
+  "publisher": "Prince Sanchela",
+  "organization": "LangVoi Technologies",
+  "contact": "contact.princesanchela@gmail.com",
+  "can_customize_folder": true,
+  "can_customize_software_name": true,
+  "is_microsoft_store_edition": false,
+  "description": "Professional Voice Mastering & Audio Engineering (LangVoi Voice Studio (Online Edition))",
+  "microsoft_store_product_id": "9NPJ4TT5MRV1",
+  "microsoft_store_package_family_name": "PrinceSanchela.LangVoiVoiceStudio-OnlineEdition_f97pxwsy9t4p8",
+  "microsoft_store_url": "https://apps.microsoft.com/detail/9NPJ4TT5MRV1"
+}
