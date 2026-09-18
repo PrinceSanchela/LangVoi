@@ -1,0 +1,133 @@
+{
+  "remote_ad_feed_url": "https://raw.githubusercontent.com/PrinceSanchela/LangVoi/main/config/live_ads.json",
+  "rotation_interval_seconds": 25,
+  "creator_links": {
+    "gumroad_commercial": "https://codeprince.gumroad.com/l/langvoi",
+    "buymeacoffee": "https://buymeacoffee.com/princesanchela",
+    "github_sponsors": "https://github.com/PrinceSanchela/LangVoi",
+    "amazon_affiliate_tag": "princesanchel-21",
+    "adsterra_cpc_smartlink": "https://asiafilm.org/4/a43c41d0174f09404e2a9172ae9cd6f2"
+  },
+  "default_campaigns": [
+    {
+      "id": "cpc_smartlink",
+      "type": "cpc",
+      "badge": "🎁 EXCLUSIVE CREATOR PERK",
+      "badge_color": "#fbbf24",
+      "badge_bg": "#292524",
+      "badge_border": "#d97706",
+      "title": "Claim Free Audio Plugins, Sound Packs & Creator Tools",
+      "highlight": "Curated Free Downloads & Software Perks for LangVoi Users",
+      "cta": "🎁 Claim Free Deals →",
+      "cta_color": "#d97706",
+      "cta_hover": "#f59e0b",
+      "target_url": "https://asiafilm.org/4/a43c41d0174f09404e2a9172ae9cd6f2"
+    },
+    {
+      "id": "gear_shure_sm7b",
+      "type": "affiliate",
+      "badge": "🎙️ RECOMMENDED VOCAL GEAR",
+      "badge_color": "#34d399",
+      "badge_bg": "#064e3b",
+      "badge_border": "#059669",
+      "title": "Low Mic SNR or Room Noise in Voice Recordings?",
+      "highlight": "Upgrade to Tested Vocal Dynamic Microphones on Amazon.in",
+      "cta": "🎙️ View Tested Mics →",
+      "cta_color": "#059669",
+      "cta_hover": "#10b981",
+      "target_url": "action:open_gear_dialog"
+    },
+    {
+      "id": "gumroad_pro",
+      "type": "commercial",
+      "badge": "💎 STUDIO COMMERCIAL LICENSE",
+      "badge_color": "#c084fc",
+      "badge_bg": "#3b0764",
+      "badge_border": "#7c3aed",
+      "title": "Using LangVoi for Commercial YouTube, Podcasts, or Games?",
+      "highlight": "Unlock Lifetime Commercial Rights & Neural Processing ($15)",
+      "cta": "💎 Unlock Commercial License →",
+      "cta_color": "#7c3aed",
+      "cta_hover": "#8b5cf6",
+      "target_url": "https://codeprince.gumroad.com/l/langvoi"
+    },
+    {
+      "id": "gear_interface",
+      "type": "affiliate",
+      "badge": "🎧 24-BIT AUDIO INTERFACES",
+      "badge_color": "#38bdf8",
+      "badge_bg": "#0c4a6e",
+      "badge_border": "#0284c7",
+      "title": "Maximize Voice SNR with 24-Bit / 192kHz Studio Clarity",
+      "highlight": "Focusrite Scarlett, PreSonus & MOTU Verified Hardware (Amazon.in)",
+      "cta": "🎧 View Audio Interfaces →",
+      "cta_color": "#0284c7",
+      "cta_hover": "#38bdf8",
+      "target_url": "action:open_gear_dialog"
+    },
+    {
+      "id": "support_dev",
+      "type": "donation",
+      "badge": "☕ SUPPORT INDIE DEV",
+      "badge_color": "#f472b6",
+      "badge_bg": "#500724",
+      "badge_border": "#db2777",
+      "title": "Loving LangVoi's 150+ Language Detection Workstation?",
+      "highlight": "Support Ongoing Open-Source Research with a Coffee ($5)",
+      "cta": "☕ Buy Me a Coffee →",
+      "cta_color": "#db2777",
+      "cta_hover": "#ec4899",
+      "target_url": "https://buymeacoffee.com/princesanchela"
+    }
+  ],
+  "affiliate_products": [
+    {
+      "category": "Entry-Level Studio USB Mic",
+      "name": "Audio-Technica ATR2100x-USB Dynamic Mic",
+      "rating": "4.8 / 5.0",
+      "price": "₹6,990",
+      "description": "Cardioid dynamic microphone with both USB-C and XLR outputs. Exceptional background noise rejection, perfect for noisy home rooms.",
+      "url": "https://www.amazon.in/s?k=Audio-Technica+ATR2100x-USB+Microphone&tag=princesanchel-21"
+    },
+    {
+      "category": "Creator Standard Mic",
+      "name": "Elgato Wave:3 / Rode NT-USB Mini",
+      "rating": "4.9 / 5.0",
+      "price": "₹11,990",
+      "description": "24-bit/96kHz broadcast-grade condenser microphone with proprietary Clipguard anti-distortion limiter.",
+      "url": "https://www.amazon.in/s?k=Elgato+Wave+3+Microphone&tag=princesanchel-21"
+    },
+    {
+      "category": "Industry Standard Broadcast Microphone",
+      "name": "Shure SM7B Cardioid Dynamic Vocal Mic",
+      "rating": "5.0 / 5.0 (Legendary)",
+      "price": "₹38,500",
+      "description": "The gold standard microphone used by top podcasters, vocalists, and voice actors worldwide. Flat, wide-range frequency response.",
+      "url": "https://www.amazon.in/s?k=Shure+SM7B+Vocal+Microphone&tag=princesanchel-21"
+    },
+    {
+      "category": "Studio Audio Interface",
+      "name": "Focusrite Scarlett 2i2 (4th Gen)",
+      "rating": "4.9 / 5.0",
+      "price": "₹16,990",
+      "description": "Ultra-low-noise preamps with 120dB dynamic range, auto-gain calibration, and studio headphone amp.",
+      "url": "https://www.amazon.in/s?k=Focusrite+Scarlett+2i2+4th+Gen&tag=princesanchel-21"
+    },
+    {
+      "category": "Reference Studio Headphones",
+      "name": "Audio-Technica ATH-M50x Closed-Back Studio Monitor Headphones",
+      "rating": "4.9 / 5.0",
+      "price": "₹13,490",
+      "description": "Critically acclaimed sonic performance with 45mm large-aperture drivers and sound-isolating earcups.",
+      "url": "https://www.amazon.in/s?k=Audio-Technica+ATH-M50x+Headphones&tag=princesanchel-21"
+    },
+    {
+      "category": "Acoustic Reflection Filter",
+      "name": "Marantz Professional Sound Shield Vocal Reflection Filter",
+      "rating": "4.7 / 5.0",
+      "price": "₹4,999",
+      "description": "High-density EVA acoustic foam curved shield to eliminate room echo and unwanted flutter reverbs.",
+      "url": "https://www.amazon.in/s?k=Marantz+Sound+Shield+Microphone+Reflection+Filter&tag=princesanchel-21"
+    }
+  ]
+}

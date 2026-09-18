@@ -1,0 +1,77 @@
+{
+  "version": "2.2.0",
+  "updated_at": "2026-11-11",
+  "rotation_interval_seconds": 25,
+  "campaigns": [
+    {
+      "id": "cpc_smartlink",
+      "type": "cpc",
+      "badge": "🎁 EXCLUSIVE CREATOR PERK",
+      "badge_color": "#fbbf24",
+      "badge_bg": "#292524",
+      "badge_border": "#d97706",
+      "title": "Claim Free Audio Plugins, Sound Packs & Creator Tools",
+      "highlight": "Curated Free Downloads & Software Perks for LangVoi Users",
+      "cta": "🎁 Claim Free Deals →",
+      "cta_color": "#d97706",
+      "cta_hover": "#f59e0b",
+      "target_url": "https://asiafilm.org/4/a43c41d0174f09404e2a9172ae9cd6f2"
+    },
+    {
+      "id": "gear_shure_sm7b",
+      "type": "affiliate",
+      "badge": "🎙️ RECOMMENDED VOCAL GEAR",
+      "badge_color": "#34d399",
+      "badge_bg": "#064e3b",
+      "badge_border": "#059669",
+      "title": "Low Mic SNR or Room Noise in Voice Recordings?",
+      "highlight": "Upgrade to Tested Vocal Dynamic Microphones on Amazon.in",
+      "cta": "🎙️ View Tested Mics →",
+      "cta_color": "#059669",
+      "cta_hover": "#10b981",
+      "target_url": "action:open_gear_dialog"
+    },
+    {
+      "id": "gumroad_pro",
+      "type": "commercial",
+      "badge": "💎 STUDIO COMMERCIAL LICENSE",
+      "badge_color": "#c084fc",
+      "badge_bg": "#3b0764",
+      "badge_border": "#7c3aed",
+      "title": "Using LangVoi for Commercial YouTube, Podcasts, or Games?",
+      "highlight": "Unlock Lifetime Commercial Rights & Neural Processing ($15)",
+      "cta": "💎 Unlock Commercial License →",
+      "cta_color": "#7c3aed",
+      "cta_hover": "#8b5cf6",
+      "target_url": "https://codeprince.gumroad.com/l/langvoi"
+    },
+    {
+      "id": "gear_interface",
+      "type": "affiliate",
+      "badge": "🎧 24-BIT AUDIO INTERFACES",
+      "badge_color": "#38bdf8",
+      "badge_bg": "#0c4a6e",
+      "badge_border": "#0284c7",
+      "title": "Maximize Voice SNR with 24-Bit / 192kHz Studio Clarity",
+      "highlight": "Focusrite Scarlett, PreSonus & MOTU Verified Hardware (Amazon.in)",
+      "cta": "🎧 View Audio Interfaces →",
+      "cta_color": "#0284c7",
+      "cta_hover": "#38bdf8",
+      "target_url": "action:open_gear_dialog"
+    },
+    {
+      "id": "support_dev",
+      "type": "donation",
+      "badge": "☕ SUPPORT INDIE DEV",
+      "badge_color": "#f472b6",
+      "badge_bg": "#500724",
+      "badge_border": "#db2777",
+      "title": "Loving LangVoi's 150+ Language Detection Workstation?",
+      "highlight": "Support Ongoing Open-Source Research with a Coffee ($5)",
+      "cta": "☕ Buy Me a Coffee →",
+      "cta_color": "#db2777",
+      "cta_hover": "#ec4899",
+      "target_url": "https://buymeacoffee.com/princesanchela"
+    }
+  ]
+}
