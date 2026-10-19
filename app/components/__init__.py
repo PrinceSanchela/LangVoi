@@ -9,6 +9,7 @@ from .spectral_lab import SpectralLabComponent
 from .recorder_panel import RecorderPanelComponent
 from .toolbar import ToolbarComponent
 from .status_bar import StatusBarComponent
+from .languages_view import EmbeddedLanguagesConsole
 
 __all__ = [
     "OscilloscopeComponent",
@@ -18,5 +19,6 @@ __all__ = [
     "SpectralLabComponent",
     "RecorderPanelComponent",
     "ToolbarComponent",
-    "StatusBarComponent"
+    "StatusBarComponent",
+    "EmbeddedLanguagesConsole"
 ]

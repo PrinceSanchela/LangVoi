@@ -37,10 +37,17 @@ class SpectralLabComponent(tk.Frame):
         self.canvas.pack(fill="both", expand=True, padx=3, pady=3)
         self.canvas.bind("<Configure>", lambda e: self.redraw())
 
+    def clear(self):
+        """Completely purges cached audio buffer and metrics from visualizer."""
+        self.audio_raw = None
+        self.duration = 0.0
+        self.latest_metrics = {}
+        self.redraw()
+
     def set_data(self, audio: np.ndarray, duration: float, metrics: dict):
         self.audio_raw = audio
         self.duration = duration
-        self.latest_metrics = metrics
+        self.latest_metrics = metrics or {}
         self.redraw()
 
     def switch_tab(self, tab_id: str):

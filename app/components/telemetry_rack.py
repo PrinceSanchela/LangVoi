@@ -49,6 +49,17 @@ class TelemetryRackComponent(tk.Frame):
             s_lbl.pack(anchor="w")
             self.kpi_labels[key] = (v_lbl, s_lbl)
 
+    def reset(self):
+        """Resets all KPI telemetry displays to neutral idle values."""
+        self._set_kpi("kpi_pitch", "-- Hz", "Note: --")
+        self._set_kpi("kpi_register", "Idle", "Pitch Jitter: --")
+        self._set_kpi("kpi_snr", "-- dB", "No signal")
+        self._set_kpi("kpi_tempo", "-- WPM", "-- syl/s")
+        self._set_kpi("kpi_vad", "-- %", "0 pauses")
+        self._set_kpi("kpi_timbre", "-- Hz", "Idle")
+        self._set_kpi("kpi_loudness", "-- dBFS", "RMS: -- dBFS")
+        self._set_kpi("kpi_dyn", "-- dB", "ZCR: --")
+
     def set_loading_state(self):
         """Resets telemetry display to live calculating indicator during active analysis."""
         self._set_kpi("kpi_pitch", "Measuring...", "Autocorrelating F0 contour...")
@@ -62,6 +73,7 @@ class TelemetryRackComponent(tk.Frame):
 
     def update_metrics(self, metrics: dict):
         if not metrics:
+            self.reset()
             return
         self._set_kpi("kpi_pitch", f"{metrics.get('avg_pitch_hz', 0)} Hz", f"Note: {metrics.get('musical_note', '--')} (Min/Max: {metrics.get('min_pitch_hz', 0)}-{metrics.get('max_pitch_hz', 0)} Hz)")
         self._set_kpi("kpi_register", metrics.get("vocal_register", "Unclassified"), f"Pitch Jitter: ±{metrics.get('pitch_std_hz', 0)} Hz")

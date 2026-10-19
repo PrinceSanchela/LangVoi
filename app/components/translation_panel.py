@@ -126,6 +126,17 @@ class TranslationPanel(tk.Frame):
         self.lbl_source_lang.config(text=display)
         self.lbl_status.config(text="", fg=Theme.TEXT_DIM)
 
+    def translate_segment(self, text: str, lang_code: str, lang_name: str, target_code: str = None, auto_trigger: bool = True):
+        """Called when a user clicks 'Translate Segment' on any timeline card."""
+        self.set_source(lang_code, lang_name, text)
+        if target_code:
+            for code, display in self._lang_items:
+                if code == target_code:
+                    self.target_var.set(display)
+                    break
+        if auto_trigger:
+            self._on_translate_click()
+
     def set_loading_state(self):
         """Clear previous translation during new audio analysis."""
         self.lbl_source_lang.config(text="Detecting...")

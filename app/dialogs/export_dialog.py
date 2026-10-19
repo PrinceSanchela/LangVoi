@@ -17,11 +17,22 @@ def show_export_dialog(parent, current_filename: str, metrics: dict, lang_result
     primary = lang_results.get("primary", {})
     candidates = lang_results.get("candidates", [])
 
-    path = filedialog.asksaveasfilename(
+    initial_dir = None
+    try:
+        from core.store_setup import get_configured_output_dir
+        initial_dir = get_configured_output_dir()
+    except Exception:
+        pass
+
+    save_kwargs = dict(
         title="Export Laboratory Acoustic & Linguistic Report",
         defaultextension=".html",
         filetypes=[("Printable HTML / PDF Report", "*.html"), ("JSON Telemetry Dataset", "*.json"), ("CSV Spreadsheet", "*.csv")]
     )
+    if initial_dir:
+        save_kwargs["initialdir"] = initial_dir
+
+    path = filedialog.asksaveasfilename(**save_kwargs)
     if not path:
         return
 

@@ -1,5 +1,5 @@
 """
-Embossed 3D Toolbar Strip Component for LangVoi Voice Studio Pro.
+Embossed 3D Studio Toolbar Component for LangVoi Voice Studio Pro.
 Features action tools, synchronized transport controls, presets,
 and glowing high-precision digital timecode readout.
 """
@@ -14,8 +14,8 @@ class ToolbarComponent(tk.Frame):
         self.actions = actions
 
         # Action Buttons
-        self._create_btn("📁 Open", actions.get("open"))
-        self.btn_record = self._create_btn("🔴 Record", actions.get("record"))
+        self._create_btn("📁 Open File", actions.get("open"), accent="#0284c7")
+        self.btn_record = self._create_btn("🔴 Record", actions.get("record"), accent="#f43f5e")
         self._create_btn("📄 Export", actions.get("export"))
 
         self._separator()
@@ -28,39 +28,46 @@ class ToolbarComponent(tk.Frame):
 
         self._separator()
 
-        # Digital LED Timecode Box
-        box = tk.Frame(self, bg="#000000", relief="sunken", bd=2, padx=8, pady=2)
+        # Digital Studio Phosphor LED Timecode Box
+        box = tk.Frame(self, bg=Theme.BG_LCD, relief="sunken", bd=2, padx=8, pady=2)
         box.pack(side="left", padx=6, pady=4)
-        tk.Label(box, text="TIME", font=("Inter", 8, "bold"), fg="#555555", bg="#000000").pack(side="left", padx=(0, 6))
-        self.lbl_timecode = tk.Label(box, text="00:00:00.000", font=Theme.FONT_DIGITAL_LARGE, fg=Theme.LCD_TEXT, bg="#000000")
+        tk.Label(box, text="SMPTE TIME", font=("Inter", 7, "bold"), fg="#166534", bg=Theme.BG_LCD).pack(side="left", padx=(0, 6))
+        self.lbl_timecode = tk.Label(box, text="00:00:00.000", font=Theme.FONT_DIGITAL_LARGE, fg=Theme.LCD_TEXT, bg=Theme.BG_LCD)
         self.lbl_timecode.pack(side="left")
 
         self._separator()
 
         # Presets
-        tk.Label(self, text="PRESETS:", font=Theme.FONT_LABEL, fg=Theme.TEXT_DIM, bg=Theme.BG_PANEL).pack(side="left", padx=4)
+        tk.Label(self, text="PRESETS:", font=Theme.FONT_LABEL, fg=Theme.TEXT_MUTED, bg=Theme.BG_PANEL).pack(side="left", padx=4)
         self._create_btn("🇺🇸 EN", lambda: actions.get("load_sample")("sample_english_male.wav"))
         self._create_btn("🇪🇸 ES", lambda: actions.get("load_sample")("sample_spanish_female.wav"))
         self._create_btn("🇨🇳 ZH", lambda: actions.get("load_sample")("sample_tonal_mandarin.wav"))
 
         self._separator()
 
-        self._create_btn("🌍 150+ Languages", actions.get("open_languages"))
-        self._create_btn("❓ Help & Guide", actions.get("open_help"))
+        self._create_btn("🌍 158 World Languages", actions.get("open_languages"), accent="#0ea5e9")
+        self._create_btn("📖 Documentation", actions.get("open_help"))
+        self._separator()
+        self._create_btn("🎁 Creator Perks & Store", actions.get("open_perks"), accent="#d97706")
 
-    def _create_btn(self, text, command):
-        btn = tk.Button(self, text=text, command=command, font=Theme.FONT_SUBTITLE, bg=Theme.BG_HEADER, fg=Theme.TEXT_MAIN,
-                        activebackground="#4a5366", activeforeground="#ffffff", relief="raised", bd=1, padx=8, pady=2)
+    def _create_btn(self, text, command, accent=None):
+        bg_col = accent if accent else Theme.BG_HEADER
+        fg_col = "#ffffff" if accent else Theme.TEXT_MAIN
+        btn = tk.Button(
+            self, text=text, command=command, font=Theme.FONT_SUBTITLE,
+            bg=bg_col, fg=fg_col, activebackground="#334155", activeforeground="#ffffff",
+            relief="raised", bd=1, padx=8, pady=2, cursor="hand2"
+        )
         btn.pack(side="left", padx=2, pady=4)
         return btn
 
     def _separator(self):
-        sep = tk.Frame(self, width=2, bg=Theme.BORDER_DARK, relief="sunken", bd=1)
+        sep = tk.Frame(self, width=2, bg=Theme.BORDER_SUBTLE, relief="sunken", bd=1)
         sep.pack(side="left", fill="y", padx=5, pady=6)
 
     def set_play_state(self, is_playing: bool, is_paused: bool = False):
         if is_playing:
-            self.btn_play.config(bg="#15803d", fg="#ffffff", text="▶ Playing")
+            self.btn_play.config(bg="#10b981", fg="#ffffff", text="▶ Playing")
             self.btn_pause.config(bg=Theme.BG_HEADER, fg=Theme.TEXT_MAIN, text="⏸ Pause")
         elif is_paused:
             self.btn_play.config(bg=Theme.BG_HEADER, fg=Theme.TEXT_MAIN, text="▶ Play")
