@@ -7,6 +7,7 @@ Provides real-time 64-band FFT Spectrum Analyzer,
 import tkinter as tk
 import numpy as np
 from app.theme import Theme
+from core.i18n import t as _t
 
 
 class SpectralLabComponent(tk.Frame):
@@ -21,7 +22,8 @@ class SpectralLabComponent(tk.Frame):
         hdr = tk.Frame(self, bg=Theme.BG_HEADER, height=22)
         hdr.pack(side="top", fill="x")
 
-        tk.Label(hdr, text="● SPECTRAL LABORATORY VISUALIZER", font=Theme.FONT_SUBTITLE, fg=Theme.COLOR_GREEN, bg=Theme.BG_HEADER).pack(side="left", padx=6)
+        self.lbl_hdr = tk.Label(hdr, text=_t("spec_header", "● SPECTRAL LABORATORY VISUALIZER"), font=Theme.FONT_SUBTITLE, fg=Theme.COLOR_GREEN, bg=Theme.BG_HEADER)
+        self.lbl_hdr.pack(side="left", padx=6)
 
         self.tab_btns = {}
         for tab_id, tab_label in [("spectrum", "FFT Spectrum"), ("spectrogram", "2D Heatmap"), ("pitch", "Pitch Contour")]:
@@ -56,6 +58,10 @@ class SpectralLabComponent(tk.Frame):
             btn.config(bg=Theme.COLOR_BLUE if tid == tab_id else Theme.BG_PANEL)
         self.redraw()
 
+    def refresh_i18n(self):
+        self.lbl_hdr.config(text=_t("spec_header", "● SPECTRAL LABORATORY VISUALIZER"))
+        self.redraw()
+
     def redraw(self):
         self.canvas.delete("all")
         w = self.canvas.winfo_width()
@@ -64,7 +70,7 @@ class SpectralLabComponent(tk.Frame):
             return
 
         if self.audio_raw is None or len(self.audio_raw) == 0:
-            self.canvas.create_text(w / 2, h / 2, text="[ Spectral Visualizer Idle - Load Audio ]", fill=Theme.TEXT_DIM, font=Theme.FONT_SUBTITLE)
+            self.canvas.create_text(w / 2, h / 2, text=_t("spec_idle", "[ Spectral Visualizer Idle - Load Audio ]"), fill=Theme.TEXT_DIM, font=Theme.FONT_SUBTITLE)
             return
 
         if self.active_tab == "spectrum":

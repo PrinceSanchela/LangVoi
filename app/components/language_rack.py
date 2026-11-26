@@ -8,6 +8,7 @@ translation capabilities, and master spoken speech transcript.
 import tkinter as tk
 from tkinter import ttk
 from app.theme import Theme
+from core.i18n import t as _t
 
 
 class LanguageRackComponent(tk.Frame):
@@ -22,10 +23,11 @@ class LanguageRackComponent(tk.Frame):
         # ---------------------------------------------------------------------
         hdr = tk.Frame(self, bg=Theme.BG_HEADER, height=22)
         hdr.pack(side="top", fill="x")
-        tk.Label(
-            hdr, text="● RACK: LID-9000 MULTILINGUAL ACOUSTIC DISCRIMINATOR",
+        self.lbl_rack_hdr = tk.Label(
+            hdr, text=_t("lr_header", "● RACK: LID-9000 MULTILINGUAL ACOUSTIC DISCRIMINATOR"),
             font=Theme.FONT_SUBTITLE, fg=Theme.COLOR_CYAN, bg=Theme.BG_HEADER
-        ).pack(side="left", padx=6)
+        )
+        self.lbl_rack_hdr.pack(side="left", padx=6)
 
         body = tk.Frame(self, bg=Theme.BG_PANEL, padx=6, pady=4)
         body.pack(fill="both", expand=True)
@@ -38,12 +40,13 @@ class LanguageRackComponent(tk.Frame):
 
         top_row = tk.Frame(self.lcd, bg=Theme.BG_LCD)
         top_row.pack(fill="x")
-        tk.Label(
-            top_row, text="> PRIMARY DETECTED LANGUAGE:",
+        self.lbl_primary_title = tk.Label(
+            top_row, text=_t("lr_primary", "> PRIMARY DETECTED LANGUAGE:"),
             font=("Consolas", 7, "bold"), fg=Theme.LCD_TEXT, bg=Theme.BG_LCD
-        ).pack(side="left")
+        )
+        self.lbl_primary_title.pack(side="left")
         self.lbl_badge = tk.Label(
-            top_row, text="AWAITING AUDIO",
+            top_row, text=_t("lr_awaiting_badge", "AWAITING AUDIO"),
             font=("Consolas", 7, "bold"), fg="#000000", bg=Theme.LCD_TEXT, padx=3
         )
         self.lbl_badge.pack(side="right")
@@ -56,18 +59,18 @@ class LanguageRackComponent(tk.Frame):
         txt_col = tk.Frame(mid_row, bg=Theme.BG_LCD)
         txt_col.pack(side="left", fill="both", expand=True)
         self.lbl_name = tk.Label(
-            txt_col, text="Awaiting Voice Input",
+            txt_col, text=_t("lr_awaiting_name", "Awaiting Voice Input"),
             font=("Inter", 12, "bold"), fg="#ffffff", bg=Theme.BG_LCD, anchor="w"
         )
         self.lbl_name.pack(fill="x")
         self.lbl_native = tk.Label(
-            txt_col, text="Open file or record to analyze",
+            txt_col, text=_t("lr_awaiting_native", "Open file or record to analyze"),
             font=("Consolas", 8, "bold"), fg=Theme.LCD_TEXT, bg=Theme.BG_LCD, anchor="w"
         )
         self.lbl_native.pack(fill="x")
 
         self.lbl_pills = tk.Label(
-            self.lcd, text="Family: N/A • Script: N/A • Region: Worldwide",
+            self.lcd, text=_t("lr_lcd_default", "Family: N/A • Script: N/A • Region: Worldwide"),
             font=("Consolas", 7), fg=Theme.TEXT_MUTED, bg=Theme.BG_LCD
         )
         self.lbl_pills.pack(fill="x", pady=(2, 0))
@@ -75,10 +78,11 @@ class LanguageRackComponent(tk.Frame):
         # ---------------------------------------------------------------------
         # 2. Candidate Probabilities Ladder
         # ---------------------------------------------------------------------
-        tk.Label(
-            body, text="MULTILINGUAL CANDIDATE PROBABILITIES (WORLDWIDE):",
+        self.lbl_candidates_hdr = tk.Label(
+            body, text=_t("lr_candidates", "MULTILINGUAL CANDIDATE PROBABILITIES (WORLDWIDE):"),
             font=("Inter", 7, "bold"), fg=Theme.TEXT_MUTED, bg=Theme.BG_PANEL
-        ).pack(anchor="w", pady=(2, 1))
+        )
+        self.lbl_candidates_hdr.pack(anchor="w", pady=(2, 1))
 
         self.ladder_box = tk.Frame(body, bg=Theme.BG_SUBRACK, relief="sunken", bd=1, padx=4, pady=3)
         self.ladder_box.pack(fill="x", pady=(0, 4))
@@ -90,14 +94,14 @@ class LanguageRackComponent(tk.Frame):
         self.ribbon_wrap = tk.Frame(body, bg=Theme.BG_PANEL)
         self.ribbon_wrap.pack(fill="x", pady=(0, 3))
         self.ribbon_hdr = tk.Label(
-            self.ribbon_wrap, text="LANGUAGE COMPOSITION ACROSS FULL AUDIO:",
+            self.ribbon_wrap, text=_t("lr_composition", "LANGUAGE COMPOSITION ACROSS FULL AUDIO:"),
             font=("Inter", 7, "bold"), fg=Theme.TEXT_MUTED, bg=Theme.BG_PANEL
         )
         self.ribbon_hdr.pack(anchor="w")
         self.ribbon_bar = tk.Frame(self.ribbon_wrap, bg=Theme.BG_SUBRACK, height=22, relief="sunken", bd=1)
         self.ribbon_bar.pack(fill="x", pady=(1, 2))
         self._lbl_ribbon_empty = tk.Label(
-            self.ribbon_bar, text="[ Awaiting full-audio timeline composition analysis ]",
+            self.ribbon_bar, text=_t("lr_composition_idle", "[ Awaiting full-audio timeline composition analysis ]"),
             font=("Inter", 7, "italic"), fg=Theme.TEXT_DIM, bg=Theme.BG_SUBRACK
         )
         self._lbl_ribbon_empty.pack(side="left", padx=6, pady=2)
@@ -109,7 +113,7 @@ class LanguageRackComponent(tk.Frame):
         tab_bar.pack(fill="x", pady=(2, 2))
 
         self.btn_tab_timeline = tk.Button(
-            tab_bar, text="⏱️ TIMELINE SEGMENTS (0)",
+            tab_bar, text=f"{_t('lr_tab_timeline', '⏱️ TIMELINE SEGMENTS')} (0)",
             font=("Inter", 8, "bold"), bg=Theme.COLOR_BLUE, fg="#ffffff",
             relief="flat", bd=0, padx=8, pady=2, cursor="hand2",
             command=lambda: self.switch_tab("timeline")
@@ -117,7 +121,7 @@ class LanguageRackComponent(tk.Frame):
         self.btn_tab_timeline.pack(side="left", padx=(0, 4))
 
         self.btn_tab_transcript = tk.Button(
-            tab_bar, text="📜 MASTER TRANSCRIPT",
+            tab_bar, text=_t("lr_tab_transcript", "📜 MASTER TRANSCRIPT"),
             font=("Inter", 8, "bold"), bg=Theme.BG_SUBRACK, fg=Theme.TEXT_MUTED,
             relief="flat", bd=0, padx=8, pady=2, cursor="hand2",
             command=lambda: self.switch_tab("transcript")
@@ -126,13 +130,13 @@ class LanguageRackComponent(tk.Frame):
 
         # Global quick buttons on right of tab bar
         self.btn_translate_all = tk.Button(
-            tab_bar, text="🌐 Translate All", command=self._translate_full_transcript,
+            tab_bar, text=_t("lr_translate_all", "🌐 Translate All"), command=self._translate_full_transcript,
             font=("Inter", 7, "bold"), bg="#0284c7", fg="#ffffff", relief="raised", bd=1, padx=6, pady=1, cursor="hand2"
         )
         self.btn_translate_all.pack(side="right", padx=(4, 0))
 
         self.btn_copy_all = tk.Button(
-            tab_bar, text="📋 Copy All", command=self._copy_transcript,
+            tab_bar, text=_t("lr_copy_all", "📋 Copy All"), command=self._copy_transcript,
             font=("Inter", 7, "bold"), bg=Theme.BG_HEADER, fg=Theme.TEXT_MAIN, relief="raised", bd=1, padx=6, pady=1, cursor="hand2"
         )
         self.btn_copy_all.pack(side="right")
@@ -192,6 +196,24 @@ class LanguageRackComponent(tk.Frame):
         )
         self.lbl_transcript_meta.pack(fill="x", pady=(2, 0))
         self._active_pbar = None
+
+    def refresh_i18n(self):
+        self.lbl_rack_hdr.config(text=_t("lr_header", "● RACK: LID-9000 MULTILINGUAL ACOUSTIC DISCRIMINATOR"))
+        self.lbl_primary_title.config(text=_t("lr_primary", "> PRIMARY DETECTED LANGUAGE:"))
+        self.lbl_candidates_hdr.config(text=_t("lr_candidates", "MULTILINGUAL CANDIDATE PROBABILITIES (WORLDWIDE):"))
+        self.ribbon_hdr.config(text=_t("lr_composition", "LANGUAGE COMPOSITION ACROSS FULL AUDIO:"))
+        n_segs = len(self.current_timeline_data)
+        self.btn_tab_timeline.config(text=f"{_t('lr_tab_timeline', '⏱️ TIMELINE SEGMENTS')} ({n_segs})")
+        self.btn_tab_transcript.config(text=_t("lr_tab_transcript", "📜 MASTER TRANSCRIPT"))
+        self.btn_translate_all.config(text=_t("lr_translate_all", "🌐 Translate All"))
+        self.btn_copy_all.config(text=_t("lr_copy_all", "📋 Copy All"))
+        if not n_segs:
+            self.lbl_badge.config(text=_t("lr_awaiting_badge", "AWAITING AUDIO"))
+            self.lbl_name.config(text=_t("lr_awaiting_name", "Awaiting Voice Input"))
+            self.lbl_native.config(text=_t("lr_awaiting_native", "Open file or record to analyze"))
+            self.lbl_pills.config(text=_t("lr_lcd_default", "Family: N/A • Script: N/A • Region: Worldwide"))
+            if hasattr(self, "_lbl_ribbon_empty") and self._lbl_ribbon_empty.winfo_exists():
+                self._lbl_ribbon_empty.config(text=_t("lr_composition_idle", "[ Awaiting full-audio timeline composition analysis ]"))
 
     def set_translation_callback(self, callback):
         """Register callback for handling segment and full translation triggers."""

@@ -24,7 +24,8 @@ from app.components import (
     RecorderPanelComponent,
     ToolbarComponent,
     StatusBarComponent,
-    EmbeddedLanguagesConsole
+    EmbeddedLanguagesConsole,
+    AudioEditorComponent,
 )
 from app.components.translation_panel import TranslationPanel
 from app.dialogs import (
@@ -38,12 +39,28 @@ from app.dialogs import (
     show_perks_dialog,
     show_review_dialog,
     open_store_review,
-    review_manager
+    review_manager,
+    show_model_manager_dialog,
+    show_live_captions_overlay,
+    show_diarization_dialog,
+    show_coach_dialog,
+    show_romanizer_dialog,
+    show_audio_editor_dialog,
 )
+from core.audio_editor import adjust_volume, fade_audio, reverse_audio, trim_silence, normalize_peak
 from core.audio_engine import AudioEngine
 from core.voice_analyzer import VoiceAnalyzer
 from core.language_detector import LanguageDetector
 from core.drag_drop import enable_drag_and_drop
+from core.i18n import t as _t, SUPPORTED_UI_LANGUAGES, get_language as get_ui_lang, set_language as set_ui_lang
+from core.exporter import save_subtitles, batch_analyze_folder, save_batch_report
+from core.dsp_processor import master_voice_audio, export_mastered_audio
+from core.updater import check_for_updates
+from core.diarizer import diarize_segments, summarize_code_switching
+from core.tts_engine import speak_text
+from core.romanizer import romanize_text
+from core.coach import compare_pronunciation
+from core.presets import list_presets
 
 
 class LangVoiMainWindow:
@@ -205,89 +222,132 @@ class LangVoiMainWindow:
 
         # File
         m_file = tk.Menu(mb, tearoff=0, bg=Theme.BG_PANEL, fg=Theme.TEXT_MAIN, activebackground=Theme.COLOR_BLUE, activeforeground="#ffffff")
-        m_file.add_command(label="Open Voice Audio File...", command=self.open_audio_file, accelerator="Ctrl+O")
+        m_file.add_command(label=_t("open_media", "Open Audio / Video File..."), command=self.open_audio_file, accelerator="Ctrl+O")
+        m_file.add_command(label=_t("batch_folder", "Batch Analyze Folder..."), command=self.batch_analyze_dialog)
         m_file.add_separator()
-        m_file.add_command(label="Load Sample: English (Male)", command=lambda: self.load_sample("sample_english_male.wav"))
-        m_file.add_command(label="Load Sample: Spanish (Female)", command=lambda: self.load_sample("sample_spanish_female.wav"))
-        m_file.add_command(label="Load Sample: Tonal Mandarin", command=lambda: self.load_sample("sample_tonal_mandarin.wav"))
+        m_file.add_command(label=_t("sample_en", "Load Sample: English (Male)"), command=lambda: self.load_sample("sample_english_male.wav"))
+        m_file.add_command(label=_t("sample_es", "Load Sample: Spanish (Female)"), command=lambda: self.load_sample("sample_spanish_female.wav"))
+        m_file.add_command(label=_t("sample_zh", "Load Sample: Tonal Mandarin"), command=lambda: self.load_sample("sample_tonal_mandarin.wav"))
         m_file.add_separator()
-        m_file.add_command(label="Export Laboratory Report...", command=self.export_report, accelerator="Ctrl+P")
+        m_file.add_command(label=_t("export_report", "Export Laboratory Report..."), command=self.export_report, accelerator="Ctrl+P")
+        m_file.add_command(label=_t("export_subtitles", "Export Subtitles (SRT / VTT / TXT)..."), command=self.export_subtitles_dialog)
         try:
             from core.store_setup import is_microsoft_store_edition
             if is_microsoft_store_edition():
-                m_file.add_command(label="Workspace & Desktop Shortcut Setup...", command=self.open_store_setup)
+                m_file.add_command(label=_t("store_setup", "Workspace & Desktop Shortcut Setup..."), command=self.open_store_setup)
         except Exception:
             pass
         m_file.add_separator()
-        m_file.add_command(label="Exit LangVoi Studio", command=self._on_app_closing, accelerator="Alt+F4")
-        mb.add_cascade(label="File", menu=m_file)
+        m_file.add_command(label=_t("exit_app", "Exit LangVoi Studio"), command=self._on_app_closing, accelerator="Alt+F4")
+        mb.add_cascade(label=_t("menu_file", "File"), menu=m_file)
 
         # Edit
         m_edit = tk.Menu(mb, tearoff=0, bg=Theme.BG_PANEL, fg=Theme.TEXT_MAIN, activebackground=Theme.COLOR_BLUE, activeforeground="#ffffff")
-        m_edit.add_command(label="Copy Spoken Transcript", command=self.copy_transcript, accelerator="Ctrl+C")
+        m_edit.add_command(label=_t("ed_menu_studio", "✂️ Audio Editing Studio (Cut, Merge, Volume 200%)..."), command=self.open_audio_editor)
+        m_vol = tk.Menu(m_edit, tearoff=0, bg=Theme.BG_PANEL, fg=Theme.TEXT_MAIN, activebackground=Theme.COLOR_BLUE, activeforeground="#ffffff")
+        for _pct in (50, 100, 150, 200, 300):
+            m_vol.add_command(label=f"{_pct}%", command=lambda p=_pct: self.quick_volume_gain(p))
+        m_edit.add_cascade(label=_t("ed_menu_vol", "🔊 Adjust Volume / Gain"), menu=m_vol)
+        m_edit.add_command(label=_t("ed_btn_fade", "Fade In/Out (0.5s)"), command=lambda: self.quick_fx_edit(lambda a, s: fade_audio(a, s, 0.5, 0.5), "Applied 0.5s Fade In/Out"))
+        m_edit.add_command(label=_t("ed_btn_silence", "Trim Silence"), command=lambda: self.quick_fx_edit(trim_silence, "Trimmed leading/trailing silence"))
+        m_edit.add_command(label=_t("ed_btn_norm", "Normalize (-1 dB)"), command=lambda: self.quick_fx_edit(lambda a, s: normalize_peak(a, -1.0), "Normalized peak to -1.0 dBFS"))
+        m_edit.add_command(label=_t("ed_btn_rev", "Reverse"), command=lambda: self.quick_fx_edit(lambda a, s: reverse_audio(a), "Reversed audio"))
+        m_edit.add_command(label=_t("ed_btn_undo", "Undo Last Edit"), command=self.undo_audio_edit, accelerator="Ctrl+Z")
+        m_edit.add_command(label="Redo Edit", command=self.redo_audio_edit, accelerator="Ctrl+Y")
         m_edit.add_separator()
-        m_edit.add_command(label="Clear Audio & Reset", command=self.clear_audio)
-        mb.add_cascade(label="Edit", menu=m_edit)
+        m_edit.add_command(label=_t("copy_transcript", "Copy Spoken Transcript"), command=self.copy_transcript, accelerator="Ctrl+C")
+        m_edit.add_separator()
+        m_edit.add_command(label=_t("clear_audio", "Clear Audio & Reset"), command=self.clear_audio)
+        mb.add_cascade(label=_t("menu_edit", "Edit"), menu=m_edit)
 
         # View (Studio Workspaces & Zen Modes)
         m_view = tk.Menu(mb, tearoff=0, bg=Theme.BG_PANEL, fg=Theme.TEXT_MAIN, activebackground=Theme.COLOR_BLUE, activeforeground="#ffffff")
-        m_view.add_command(label="🌐 Timeline & Speech Workspace", command=lambda: self.switch_workspace("timeline"), accelerator="1")
-        m_view.add_command(label="🗣️ Speech Translator Workspace", command=lambda: self.switch_workspace("translator"), accelerator="2")
-        m_view.add_command(label="📊 Voice Telemetry & Spectrum Workspace", command=lambda: self.switch_workspace("telemetry"), accelerator="3")
-        m_view.add_command(label="🌍 158 World Languages Directory", command=lambda: self.switch_workspace("languages"), accelerator="4")
+        m_view.add_command(label=_t("ws_timeline_menu", "🌐 Timeline & Speech Workspace"), command=lambda: self.switch_workspace("timeline"), accelerator="1")
+        m_view.add_command(label=_t("ws_translator_menu", "🗣️ Speech Translator Workspace"), command=lambda: self.switch_workspace("translator"), accelerator="2")
+        m_view.add_command(label=_t("ws_telemetry_menu", "📊 Voice Telemetry & Spectrum Workspace"), command=lambda: self.switch_workspace("telemetry"), accelerator="3")
+        m_view.add_command(label=_t("ws_languages_menu", "🌍 158 World Languages Directory"), command=lambda: self.switch_workspace("languages"), accelerator="4")
+        m_view.add_command(label=_t("ws_tab_editor", "✂️ Audio Editing Studio [5]"), command=lambda: self.switch_workspace("editor"), accelerator="5")
         m_view.add_separator()
-        m_view.add_command(label="⛶ Toggle Waveform Stage (Zen Focus)", command=self.toggle_stage_expand, accelerator="F11")
-        m_view.add_command(label="↺ Reset Default Studio Workspace", command=self.reset_default_layout)
-        mb.add_cascade(label="View", menu=m_view)
+        m_view.add_command(label=_t("toggle_zen", "⛶ Toggle Waveform Stage (Zen Focus)"), command=self.toggle_stage_expand, accelerator="F11")
+        m_view.add_command(label=_t("reset_layout", "↺ Reset Default Studio Workspace"), command=self.reset_default_layout)
+        mb.add_cascade(label=_t("menu_view", "View"), menu=m_view)
 
         # Transport
         m_trans = tk.Menu(mb, tearoff=0, bg=Theme.BG_PANEL, fg=Theme.TEXT_MAIN, activebackground=Theme.COLOR_BLUE, activeforeground="#ffffff")
-        m_trans.add_command(label="Play / Pause", command=self.toggle_playback, accelerator="Space")
-        m_trans.add_command(label="Stop & Rewind", command=self.stop_playback)
-        m_trans.add_command(label="Start Microphone Recording", command=self.toggle_recording)
+        m_trans.add_command(label=_t("play_pause", "Play / Pause"), command=self.toggle_playback, accelerator="Space")
+        m_trans.add_command(label=_t("stop_rewind", "Stop & Rewind"), command=self.stop_playback)
+        m_trans.add_command(label=_t("start_mic_rec", "Start Microphone Recording"), command=self.toggle_recording)
         m_trans.add_separator()
-        m_trans.add_command(label="Toggle Loop Playback", command=self.toggle_loop)
-        mb.add_cascade(label="Transport", menu=m_trans)
+        m_trans.add_command(label=_t("toggle_loop", "Toggle Loop Playback"), command=self.toggle_loop)
+        mb.add_cascade(label=_t("menu_transport", "Transport"), menu=m_trans)
 
         # Analysis
         m_analysis = tk.Menu(mb, tearoff=0, bg=Theme.BG_PANEL, fg=Theme.TEXT_MAIN, activebackground=Theme.COLOR_BLUE, activeforeground="#ffffff")
-        m_analysis.add_command(label="Run Full Acoustic Profiling", command=self.run_analysis, accelerator="F5")
-        mb.add_cascade(label="Analysis", menu=m_analysis)
+        m_analysis.add_command(label=_t("run_profiling", "Run Full Acoustic Profiling"), command=self.run_analysis, accelerator="F5")
+        m_analysis.add_command(label=_t("run_diarization", "Run Speaker Diarization & Code-Switching"), command=self.run_diarization_dialog)
+        m_analysis.add_command(label=_t("pronunciation_coach", "Pronunciation & Accent Coaching..."), command=self.pronunciation_coach_dialog)
+        m_analysis.add_separator()
+        m_presets = tk.Menu(m_analysis, tearoff=0, bg=Theme.BG_PANEL, fg=Theme.TEXT_MAIN, activebackground=Theme.COLOR_BLUE, activeforeground="#ffffff")
+        for _pname in list_presets():
+            m_presets.add_command(label=_pname, command=lambda p=_pname: self.apply_dsp_preset(p))
+        m_analysis.add_cascade(label=_t("dsp_presets", "DSP Mastering Presets"), menu=m_presets)
+        m_analysis.add_command(label=_t("master_audio", "1-Click Noise Reduction & Master (-14 LUFS)"), command=self.master_loaded_audio)
+        m_analysis.add_command(label=_t("export_cleaned", "Export Cleaned / Mastered Audio (WAV / FLAC / MP3)..."), command=self.export_cleaned_audio_dialog)
+        m_analysis.add_separator()
+        m_analysis.add_command(label=_t("live_captions", "Live Captions Floating Overlay..."), command=lambda: show_live_captions_overlay(self.root, self.detector))
+        m_analysis.add_command(label=_t("tts_read_aloud", "Speak Detected Transcript (TTS Read-Aloud)"), command=self.speak_current_transcript)
+        m_analysis.add_command(label=_t("romanized_transcript", "Show Phonetic / Romanized Transcript"), command=self.show_romanized_transcript)
+        _has_local_models = os.path.isdir(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "models"))
+        _is_online_only = False
+        try:
+            from core.store_setup import get_edition_tag
+            _is_online_only = (get_edition_tag() == "online") and not _has_local_models
+        except Exception:
+            pass
+        if not _is_online_only:
+            m_analysis.add_separator()
+            m_analysis.add_command(label=_t("model_manager", "Whisper Model Manager & GPU Acceleration..."), command=lambda: show_model_manager_dialog(self.root))
+        mb.add_cascade(label=_t("menu_analysis", "Analysis"), menu=m_analysis)
 
         # Languages
         m_lang = tk.Menu(mb, tearoff=0, bg=Theme.BG_PANEL, fg=Theme.TEXT_MAIN, activebackground=Theme.COLOR_BLUE, activeforeground="#ffffff")
-        m_lang.add_command(label="Open World Languages Directory (150+)...", command=self.open_languages_directory)
-        mb.add_cascade(label="Languages", menu=m_lang)
+        m_lang.add_command(label=_t("open_langs_dir", "Open World Languages Directory (150+)..."), command=self.open_languages_directory)
+        m_ui_lang = tk.Menu(m_lang, tearoff=0, bg=Theme.BG_PANEL, fg=Theme.TEXT_MAIN, activebackground=Theme.COLOR_BLUE, activeforeground="#ffffff")
+        for _code, _label in SUPPORTED_UI_LANGUAGES.items():
+            m_ui_lang.add_command(label=_label, command=lambda c=_code: self.change_ui_language(c))
+        m_lang.add_cascade(label=_t("ui_language", "Interface Language"), menu=m_ui_lang)
+        mb.add_cascade(label=_t("menu_languages", "Languages"), menu=m_lang)
 
         # Hardware & Pro Store
         m_store = tk.Menu(mb, tearoff=0, bg=Theme.BG_PANEL, fg=Theme.TEXT_MAIN, activebackground=Theme.COLOR_BLUE, activeforeground="#ffffff")
-        m_store.add_command(label="🎁 Open Creator Perks & Free Deals Hub...", command=self.open_perks_hub)
-        m_store.add_command(label="⚡ Claim Free Audio Plugins & VSTs (Partner)...", command=lambda: webbrowser.open("https://asiafilm.org/4/a43c41d0174f09404e2a9172ae9cd6f2"))
+        m_store.add_command(label=_t("perks_hub", "🎁 Open Creator Perks & Free Deals Hub..."), command=self.open_perks_hub)
+        m_store.add_command(label=_t("claim_vst", "⚡ Claim Free Audio Plugins & VSTs (Partner)..."), command=lambda: webbrowser.open("https://asiafilm.org/4/a43c41d0174f09404e2a9172ae9cd6f2"))
         m_store.add_separator()
-        m_store.add_command(label="🎙️ Recommended Studio Microphones & Audio Gear...", command=self.open_gear_dialog)
+        m_store.add_command(label=_t("audio_gear", "🎙️ Recommended Studio Microphones & Audio Gear..."), command=self.open_gear_dialog)
         m_store.add_separator()
-        m_store.add_command(label="💎 Upgrade to Pro / Commercial License (Gumroad)...", command=lambda: webbrowser.open("https://codeprince.gumroad.com/l/langvoi"))
-        m_store.add_command(label="☕ Buy the Lead Architect a Coffee...", command=lambda: webbrowser.open("https://buymeacoffee.com/princesanchela"))
+        m_store.add_command(label=_t("upgrade_pro", "💎 Upgrade to Pro / Commercial License (Gumroad)..."), command=lambda: webbrowser.open("https://codeprince.gumroad.com/l/langvoi"))
+        m_store.add_command(label=_t("buy_coffee", "☕ Buy the Lead Architect a Coffee..."), command=lambda: webbrowser.open("https://buymeacoffee.com/princesanchela"))
         m_store.add_separator()
-        m_store.add_command(label="⭐ Rate & Review on Microsoft Store...", command=self.open_store_review)
-        mb.add_cascade(label="Hardware & Store", menu=m_store)
+        m_store.add_command(label=_t("rate_store", "⭐ Rate & Review on Microsoft Store..."), command=self.open_store_review)
+        mb.add_cascade(label=_t("menu_store", "Hardware & Store"), menu=m_store)
 
         # Help
         m_help = tk.Menu(mb, tearoff=0, bg=Theme.BG_PANEL, fg=Theme.TEXT_MAIN, activebackground=Theme.COLOR_BLUE, activeforeground="#ffffff")
-        m_help.add_command(label="📖 Complete User Manual & Documentation...", command=lambda: self.open_help_tab(0), accelerator="F1")
-        m_help.add_command(label="🚀 Quick Start & Studio Overview...", command=lambda: self.open_help_tab(0))
-        m_help.add_command(label="🌐 LangVoi Neural Whisper LID Guide...", command=lambda: self.open_help_tab(1))
-        m_help.add_command(label="📊 Acoustic Biometrics Reference Manual...", command=lambda: self.open_help_tab(2))
-        m_help.add_command(label="🎛️ Studio Hardware Racks Guide...", command=lambda: self.open_help_tab(3))
-        m_help.add_command(label="⌨️ Keyboard Shortcuts Reference...", command=lambda: self.open_help_tab(4))
-        m_help.add_command(label="📜 End-User License Agreement (EULA)...", command=lambda: self.open_help_tab(5))
-        m_help.add_command(label="ℹ️ About LangVoi Voice Studio Pro...", command=lambda: self.open_help_tab(6))
-        m_help.add_command(label="❓ Frequently Asked Questions (FAQ)...", command=lambda: self.open_help_tab(7))
+        m_help.add_command(label=_t("user_manual", "📖 Complete User Manual & Documentation..."), command=lambda: self.open_help_tab(0), accelerator="F1")
+        m_help.add_command(label=_t("quick_start", "🚀 Quick Start & Studio Overview..."), command=lambda: self.open_help_tab(0))
+        m_help.add_command(label=_t("lid_guide", "🌐 LangVoi Neural Whisper LID Guide..."), command=lambda: self.open_help_tab(1))
+        m_help.add_command(label=_t("biometrics_manual", "📊 Acoustic Biometrics Reference Manual..."), command=lambda: self.open_help_tab(2))
+        m_help.add_command(label=_t("racks_guide", "🎛️ Studio Hardware Racks Guide..."), command=lambda: self.open_help_tab(3))
+        m_help.add_command(label=_t("shortcuts_ref", "⌨️ Keyboard Shortcuts Reference..."), command=lambda: self.open_help_tab(4))
+        m_help.add_command(label=_t("eula", "📜 End-User License Agreement (EULA)..."), command=lambda: self.open_help_tab(5))
+        m_help.add_command(label=_t("about_app", "ℹ️ About LangVoi Voice Studio Pro..."), command=lambda: self.open_help_tab(6))
+        m_help.add_command(label=_t("faq", "❓ Frequently Asked Questions (FAQ)..."), command=lambda: self.open_help_tab(7))
         m_help.add_separator()
-        m_help.add_command(label="⭐ Rate & Review on Microsoft Store...", command=self.open_store_review)
+        m_help.add_command(label=_t("rate_store", "⭐ Rate & Review on Microsoft Store..."), command=self.open_store_review)
         m_help.add_separator()
-        m_help.add_command(label="🛡️ Creator Experience & Privacy Settings...", command=self.open_telemetry_settings)
-        mb.add_cascade(label="Help", menu=m_help)
+        m_help.add_command(label=_t("check_updates", "Check for Updates..."), command=self.check_updates_dialog)
+        m_help.add_command(label=_t("privacy_settings", "🛡️ Creator Experience & Privacy Settings..."), command=self.open_telemetry_settings)
+        mb.add_cascade(label=_t("menu_help", "Help"), menu=m_help)
 
         self.root.config(menu=mb)
 
@@ -346,10 +406,11 @@ class LangVoiMainWindow:
         hdr = tk.Frame(self.stage_frame, bg=Theme.BG_HEADER, height=24)
         hdr.pack(side="top", fill="x")
         
-        tk.Label(
-            hdr, text="● MASTER AUDIO OSCILLOSCOPE",
+        self.lbl_stage_title = tk.Label(
+            hdr, text=_t("stage_title", "● MASTER AUDIO OSCILLOSCOPE"),
             font=Theme.FONT_SUBTITLE, fg=Theme.COLOR_CYAN, bg=Theme.BG_HEADER
-        ).pack(side="left", padx=8)
+        )
+        self.lbl_stage_title.pack(side="left", padx=8)
 
         # Tactile Zoom & Waveform Shift Strip in Stage Header
         zoom_strip = tk.Frame(hdr, bg=Theme.BG_HEADER)
@@ -401,21 +462,21 @@ class LangVoiMainWindow:
         tk.Frame(zoom_strip, width=1, bg="#334155").pack(side="left", fill="y", padx=5, pady=2)
 
         self.btn_shift_left = tk.Button(
-            zoom_strip, text="◀ Shift", command=self._on_shift_left,
+            zoom_strip, text=_t("btn_shift_left", "◀ Shift"), command=self._on_shift_left,
             font=("Consolas", 8, "bold"), bg="#1e293b", activebackground="#334155",
             fg="#94a3b8", activeforeground="#ffffff", relief="flat", bd=0, padx=5, pady=1, cursor="hand2"
         )
         self.btn_shift_left.pack(side="left", padx=1)
 
         self.btn_shift_right = tk.Button(
-            zoom_strip, text="Shift ▶", command=self._on_shift_right,
+            zoom_strip, text=_t("btn_shift_right", "Shift ▶"), command=self._on_shift_right,
             font=("Consolas", 8, "bold"), bg="#1e293b", activebackground="#334155",
             fg="#94a3b8", activeforeground="#ffffff", relief="flat", bd=0, padx=5, pady=1, cursor="hand2"
         )
         self.btn_shift_right.pack(side="left", padx=1)
 
         self.btn_hand_tool = tk.Button(
-            zoom_strip, text="✋ Move", command=self._toggle_hand_tool,
+            zoom_strip, text=_t("btn_move", "✋ Move"), command=self._toggle_hand_tool,
             font=("Inter", 8, "bold"), bg="#1e293b", activebackground="#334155",
             fg="#94a3b8", activeforeground="#ffffff", relief="flat", bd=0, padx=6, pady=1, cursor="hand2"
         )
@@ -457,7 +518,7 @@ class LangVoiMainWindow:
         size_strip.pack(side="right", padx=(2, 6), pady=1)
 
         self.btn_wf_maximize = tk.Button(
-            size_strip, text="⛶ Maximize Waveform", command=self.toggle_waveform_maximize,
+            size_strip, text=_t("btn_max_wf", "⛶ Maximize Waveform"), command=self.toggle_waveform_maximize,
             font=("Inter", 8, "bold"), bg="#1e293b", activebackground=Theme.COLOR_BLUE,
             fg="#38bdf8", activeforeground="#ffffff", relief="flat", bd=0, padx=8, pady=1, cursor="hand2"
         )
@@ -520,21 +581,24 @@ class LangVoiMainWindow:
         left_input = tk.Frame(input_ribbon, bg=Theme.BG_SUBRACK)
         left_input.pack(side="left", fill="x", expand=True)
 
-        tk.Button(
-            left_input, text="📁 Open Audio...", command=self.open_audio_file,
+        self.btn_open_audio_ribbon = tk.Button(
+            left_input, text=_t("btn_open_audio", "📁 Open Audio..."), command=self.open_audio_file,
             font=Theme.FONT_SUBTITLE, bg=Theme.COLOR_BLUE, activebackground="#0284c7",
             fg="#ffffff", relief="flat", bd=0, padx=10, pady=2, cursor="hand2"
-        ).pack(side="left", padx=(0, 6))
+        )
+        self.btn_open_audio_ribbon.pack(side="left", padx=(0, 6))
 
-        tk.Label(
-            left_input, text="[Drag & Drop 📥]", font=("Inter", 7, "bold"),
+        self.lbl_drag_drop_badge = tk.Label(
+            left_input, text=_t("drag_drop_badge", "[Drag & Drop 📥]"), font=("Inter", 7, "bold"),
             fg="#0284c7", bg=Theme.BG_SUBRACK
-        ).pack(side="left", padx=(0, 8))
+        )
+        self.lbl_drag_drop_badge.pack(side="left", padx=(0, 8))
 
-        tk.Label(left_input, text="VOICE:", font=Theme.FONT_LABEL, fg=Theme.TEXT_MUTED, bg=Theme.BG_SUBRACK).pack(side="left", padx=(0, 4))
+        self.lbl_voice_prefix = tk.Label(left_input, text=_t("voice_label", "VOICE:"), font=Theme.FONT_LABEL, fg=Theme.TEXT_MUTED, bg=Theme.BG_SUBRACK)
+        self.lbl_voice_prefix.pack(side="left", padx=(0, 4))
         
         self.lbl_loaded_name = tk.Label(
-            left_input, text="No voice file loaded. Open audio or record.",
+            left_input, text=_t("no_voice_loaded", "No voice file loaded. Open audio or record."),
             font=Theme.FONT_MONO_BOLD, fg=Theme.COLOR_CYAN, bg=Theme.BG_SUBRACK,
             anchor="w"
         )
@@ -579,21 +643,21 @@ class LangVoiMainWindow:
         self.btn_rw.pack(side="left", padx=(3, 2), pady=2)
 
         self.btn_play_main = tk.Button(
-            trans_bar, text="▶ PLAY", command=self.play_audio,
+            trans_bar, text=_t("tr_play", "▶ PLAY"), command=self.play_audio,
             font=("Inter", 8, "bold"), bg=Theme.COLOR_BLUE, activebackground="#0ea5e9",
             fg="#ffffff", relief="flat", bd=0, padx=12, pady=3, cursor="hand2"
         )
         self.btn_play_main.pack(side="left", padx=2, pady=2)
 
         self.btn_pause_main = tk.Button(
-            trans_bar, text="⏸ PAUSE", command=self.pause_audio,
+            trans_bar, text=_t("tr_pause", "⏸ PAUSE"), command=self.pause_audio,
             font=("Inter", 8), bg="#1e293b", activebackground="#334155",
             fg=Theme.TEXT_MAIN, relief="flat", bd=0, padx=8, pady=3, cursor="hand2"
         )
         self.btn_pause_main.pack(side="left", padx=2, pady=2)
 
         self.btn_stop_main = tk.Button(
-            trans_bar, text="⏹ STOP", command=self.stop_playback,
+            trans_bar, text=_t("tr_stop", "⏹ STOP"), command=self.stop_playback,
             font=("Inter", 8), bg="#1e293b", activebackground="#334155",
             fg=Theme.TEXT_MAIN, relief="flat", bd=0, padx=8, pady=3, cursor="hand2"
         )
@@ -638,7 +702,7 @@ class LangVoiMainWindow:
             )
 
         self.btn_loop_main = tk.Button(
-            trans_bar, text="🔁 LOOP", command=self.toggle_loop,
+            trans_bar, text=_t("tr_loop", "🔁 LOOP"), command=self.toggle_loop,
             font=("Inter", 8), bg="#1e293b", activebackground="#334155",
             fg=Theme.TEXT_MAIN, relief="flat", bd=0, padx=8, pady=3, cursor="hand2"
         )
@@ -648,7 +712,8 @@ class LangVoiMainWindow:
         speed_frame = tk.Frame(trans_bar, bg="#0f172a", relief="flat", bd=1)
         speed_frame.pack(side="left", padx=(4, 4), pady=2)
         
-        tk.Label(speed_frame, text=" SPD ", font=("Consolas", 8, "bold"), fg=Theme.TEXT_MUTED, bg="#0f172a").pack(side="left")
+        self.lbl_spd_prefix = tk.Label(speed_frame, text=_t("tr_spd", " SPD "), font=("Consolas", 8, "bold"), fg=Theme.TEXT_MUTED, bg="#0f172a")
+        self.lbl_spd_prefix.pack(side="left")
         self.speed_btns = {}
         for spd in [0.5, 1.0, 1.25, 1.5, 2.0]:
             btn = tk.Button(
@@ -678,7 +743,8 @@ class LangVoiMainWindow:
         self.slider_vol.set(100)
         self.slider_vol.pack(side="right", padx=2)
 
-        tk.Label(trans_bar, text="VOL:", font=Theme.FONT_LABEL, fg=Theme.TEXT_MUTED, bg=Theme.BG_PANEL).pack(side="right", padx=(6, 2))
+        self.lbl_vol_prefix = tk.Label(trans_bar, text=_t("tr_vol", "VOL:"), font=Theme.FONT_LABEL, fg=Theme.TEXT_MUTED, bg=Theme.BG_PANEL)
+        self.lbl_vol_prefix.pack(side="right", padx=(6, 2))
 
         # ---------------------------------------------------------------------
         # STUDIO DECK RIBBON (4 Clean Dedicated Workspaces)
@@ -686,13 +752,14 @@ class LangVoiMainWindow:
         self.deck_ribbon = tk.Frame(self.workbench, bg=Theme.BG_HEADER, height=34, relief="flat", bd=0)
         self.deck_ribbon.pack(side="top", fill="x", pady=(0, 4))
 
-        tk.Label(
-            self.deck_ribbon, text="⚡ WORKSPACE:",
+        self.lbl_ws_prefix = tk.Label(
+            self.deck_ribbon, text=_t("ws_label", "⚡ WORKSPACE:"),
             font=("Inter", 8, "bold"), fg=Theme.COLOR_CYAN, bg=Theme.BG_HEADER
-        ).pack(side="left", padx=(8, 8))
+        )
+        self.lbl_ws_prefix.pack(side="left", padx=(8, 8))
 
         self.btn_ws_timeline = tk.Button(
-            self.deck_ribbon, text="🌐 Timeline [1]",
+            self.deck_ribbon, text=_t("ws_tab_timeline", "🌐 Timeline [1]"),
             command=lambda: self.switch_workspace("timeline"),
             font=("Inter", 8, "bold"), bg="#0284c7", activebackground="#0ea5e9",
             fg="#ffffff", relief="flat", bd=0, padx=12, pady=4, cursor="hand2"
@@ -700,7 +767,7 @@ class LangVoiMainWindow:
         self.btn_ws_timeline.pack(side="left", padx=3, pady=3)
 
         self.btn_ws_trans = tk.Button(
-            self.deck_ribbon, text="🗣️ Translator [2]",
+            self.deck_ribbon, text=_t("ws_tab_translator", "🗣️ Translator [2]"),
             command=lambda: self.switch_workspace("translator"),
             font=("Inter", 8, "bold"), bg="#111827", activebackground="#1f2937",
             fg="#94a3b8", relief="flat", bd=0, padx=12, pady=4, cursor="hand2"
@@ -708,7 +775,7 @@ class LangVoiMainWindow:
         self.btn_ws_trans.pack(side="left", padx=3, pady=3)
 
         self.btn_ws_tele = tk.Button(
-            self.deck_ribbon, text="📊 Telemetry [3]",
+            self.deck_ribbon, text=_t("ws_tab_telemetry", "📊 Telemetry [3]"),
             command=lambda: self.switch_workspace("telemetry"),
             font=("Inter", 8, "bold"), bg="#111827", activebackground="#1f2937",
             fg="#94a3b8", relief="flat", bd=0, padx=12, pady=4, cursor="hand2"
@@ -716,15 +783,23 @@ class LangVoiMainWindow:
         self.btn_ws_tele.pack(side="left", padx=3, pady=3)
 
         self.btn_ws_langs = tk.Button(
-            self.deck_ribbon, text="🌍 158 Languages [4]",
+            self.deck_ribbon, text=_t("ws_tab_langs", "🌍 158 Languages [4]"),
             command=lambda: self.switch_workspace("languages"),
             font=("Inter", 8, "bold"), bg="#111827", activebackground="#1f2937",
             fg="#94a3b8", relief="flat", bd=0, padx=12, pady=4, cursor="hand2"
         )
         self.btn_ws_langs.pack(side="left", padx=3, pady=3)
 
+        self.btn_ws_editor = tk.Button(
+            self.deck_ribbon, text=_t("ws_tab_editor", "✂️ Editor [5]"),
+            command=lambda: self.switch_workspace("editor"),
+            font=("Inter", 8, "bold"), bg="#111827", activebackground="#1f2937",
+            fg="#94a3b8", relief="flat", bd=0, padx=12, pady=4, cursor="hand2"
+        )
+        self.btn_ws_editor.pack(side="left", padx=3, pady=3)
+
         self.btn_stage_toggle = tk.Button(
-            self.deck_ribbon, text="⛶ Zen Focus",
+            self.deck_ribbon, text=_t("ws_zen", "⛶ Zen Focus"),
             command=self.toggle_stage_expand,
             font=("Inter", 8, "bold"), bg="#1e293b", activebackground="#334155",
             fg=Theme.TEXT_MAIN, relief="flat", bd=0, padx=10, pady=4, cursor="hand2"
@@ -761,6 +836,21 @@ class LangVoiMainWindow:
         self.languages_console = EmbeddedLanguagesConsole(self.ws_languages)
         self.languages_console.pack(fill="both", expand=True)
 
+        # Workspace 5: Embedded DAW Audio Editing Studio
+        self.ws_editor = tk.Frame(self.deck_container, bg=Theme.BG_ROOT)
+        self.audio_editor_panel = AudioEditorComponent(
+            self.ws_editor,
+            get_audio_cb=self._get_editor_audio,
+            apply_audio_cb=self._apply_edited_audio,
+            undo_cb=self.undo_audio_edit,
+            redo_cb=self.redo_audio_edit,
+            on_selection_cb=self.oscilloscope.set_selection,
+            get_playhead_cb=lambda: getattr(self.oscilloscope, "current_sec", 0.0),
+            zoom_selection_cb=self.oscilloscope.zoom_to_selection,
+        )
+        self.oscilloscope.on_selection_change = self.audio_editor_panel.set_selection_range
+        self.audio_editor_panel.pack(fill="both", expand=True)
+
         # Default Workspace: Timeline
         self.current_workspace = "timeline"
         self.ws_timeline.pack(fill="both", expand=True)
@@ -770,7 +860,7 @@ class LangVoiMainWindow:
         self.current_workspace = mode
         
         # Hide all workspace views
-        for ws in [self.ws_timeline, self.ws_translator, self.ws_telemetry, self.ws_languages]:
+        for ws in [self.ws_timeline, self.ws_translator, self.ws_telemetry, self.ws_languages, self.ws_editor]:
             ws.pack_forget()
 
         # Update button highlights
@@ -778,7 +868,8 @@ class LangVoiMainWindow:
             "timeline": self.btn_ws_timeline,
             "translator": self.btn_ws_trans,
             "telemetry": self.btn_ws_tele,
-            "languages": self.btn_ws_langs
+            "languages": self.btn_ws_langs,
+            "editor": self.btn_ws_editor,
         }
         for k, btn in btn_map.items():
             if k == mode:
@@ -787,7 +878,14 @@ class LangVoiMainWindow:
                 btn.config(bg="#111827", fg="#94a3b8", relief="flat")
 
         # Show selected workspace
+        if mode != "editor" and hasattr(self, "oscilloscope"):
+            self.oscilloscope.clear_selection()
+            if getattr(self.oscilloscope, "tool_mode", None) == "select":
+                self.oscilloscope.set_tool_mode("pointer")
         if mode == "timeline":
+            if getattr(self, "_needs_reanalysis", False):
+                self._needs_reanalysis = False
+                self.run_analysis()
             self.ws_timeline.pack(fill="both", expand=True)
             if hasattr(self, "status_bar"):
                 self.status_bar.set_status("Studio Workspace: 🌐 Multilingual Timeline & Speech Segments [1]")
@@ -803,6 +901,13 @@ class LangVoiMainWindow:
             self.ws_languages.pack(fill="both", expand=True)
             if hasattr(self, "status_bar"):
                 self.status_bar.set_status("Studio Workspace: 🌍 158 World Languages Intelligence Directory [4]")
+        elif mode == "editor":
+            if hasattr(self, "oscilloscope"):
+                self.oscilloscope.set_tool_mode("select")
+            self.audio_editor_panel.refresh_from_audio()
+            self.ws_editor.pack(fill="both", expand=True)
+            if hasattr(self, "status_bar"):
+                self.status_bar.set_status("Studio Workspace: ✂️ Audio Editing Studio [5]")
 
     def set_waveform_height(self, new_h: int):
         """Sets the vertical pixel height of the master oscilloscope (Big View)."""
@@ -1092,6 +1197,10 @@ class LangVoiMainWindow:
         self.root.bind("<Shift-Right>", lambda e: self._safe_arrow_nav("right", 1.0, e))
         self.root.bind("<Control-o>", lambda e: self.open_audio_file())
         self.root.bind("<Control-O>", lambda e: self.open_audio_file())
+        self.root.bind("<Control-z>", lambda e: self.undo_audio_edit())
+        self.root.bind("<Control-Z>", lambda e: self.undo_audio_edit())
+        self.root.bind("<Control-y>", lambda e: self.redo_audio_edit())
+        self.root.bind("<Control-Y>", lambda e: self.redo_audio_edit())
         self.root.bind("<Control-p>", lambda e: self.export_report())
         self.root.bind("<Control-P>", lambda e: self.export_report())
         self.root.bind("<Control-l>", lambda e: self.switch_workspace("languages"))
@@ -1100,10 +1209,12 @@ class LangVoiMainWindow:
         self.root.bind("<Key-2>", lambda e: self._safe_key_workspace("translator", e))
         self.root.bind("<Key-3>", lambda e: self._safe_key_workspace("telemetry", e))
         self.root.bind("<Key-4>", lambda e: self._safe_key_workspace("languages", e))
+        self.root.bind("<Key-5>", lambda e: self._safe_key_workspace("editor", e))
         self.root.bind("<Control-Key-1>", lambda e: self.switch_workspace("timeline"))
         self.root.bind("<Control-Key-2>", lambda e: self.switch_workspace("translator"))
         self.root.bind("<Control-Key-3>", lambda e: self.switch_workspace("telemetry"))
         self.root.bind("<Control-Key-4>", lambda e: self.switch_workspace("languages"))
+        self.root.bind("<Control-Key-5>", lambda e: self.switch_workspace("editor"))
         self.root.bind("<F11>", lambda e: self.toggle_stage_expand())
         self.root.bind("<F1>", lambda e: self.open_help_tab(0))
         self.root.bind("<F5>", lambda e: self.run_analysis())
@@ -1161,8 +1272,13 @@ class LangVoiMainWindow:
     # =========================================================================
     def open_audio_file(self):
         path = filedialog.askopenfilename(
-            title="Open Voice Audio File",
-            filetypes=[("Audio Files", "*.wav *.mp3 *.m4a *.flac *.ogg *.aac *.webm"), ("WAV Audio", "*.wav"), ("All Files", "*.*")]
+            title=_t("open_media", "Open Audio / Video File"),
+            filetypes=[
+                ("Audio & Video Media", "*.wav *.mp3 *.m4a *.flac *.ogg *.aac *.webm *.mp4 *.mkv *.mov *.avi *.m4v"),
+                ("Audio Files", "*.wav *.mp3 *.m4a *.flac *.ogg *.aac *.webm"),
+                ("Video Files", "*.mp4 *.mkv *.mov *.avi *.m4v"),
+                ("All Files", "*.*"),
+            ]
         )
         if path:
             self.load_file(path)
@@ -1191,41 +1307,46 @@ class LangVoiMainWindow:
         self.translation_panel.set_loading_state()
 
     def load_file(self, filepath: str):
-        try:
-            self.audio_engine.stop_playback()
-            self.reset_audio_state(clear_filename=False)
-            self.status_bar.set_status(f"Loading {os.path.basename(filepath)}...")
-            self.current_filename = os.path.basename(filepath)
+        self.audio_engine.stop_playback()
+        self.reset_audio_state(clear_filename=False)
+        fname = os.path.basename(filepath)
+        self.current_filename = fname
+        self.status_bar.set_status(f"Loading {fname}...")
+        self._load_token = getattr(self, "_load_token", 0) + 1
+        token = self._load_token
 
-            # Universal multi-format loader (MP3, M4A, AAC, WAV, FLAC, OGG, WMA, AIFF, WebM, etc.)
-            audio, sr = VoiceAnalyzer.parse_audio(filepath)
+        def _load_worker():
+            try:
+                audio, sr = VoiceAnalyzer.parse_audio(filepath)
+                if audio.ndim > 1:
+                    mono_audio = np.mean(audio, axis=1).astype(np.float32)
+                    ch_text = f"{audio.shape[1]}-CH (STEREO)"
+                else:
+                    mono_audio = audio.astype(np.float32)
+                    ch_text = "MONO"
 
-            # Ensure mono audio for analysis and playback
-            if audio.ndim > 1:
-                mono_audio = np.mean(audio, axis=1).astype(np.float32)
-                ch_text = f"{audio.shape[1]}-CH (STEREO)"
-            else:
-                mono_audio = audio.astype(np.float32)
-                ch_text = "MONO"
+                def _on_loaded():
+                    if getattr(self, "_load_token", 0) != token:
+                        return
+                    self.audio_engine.set_audio_data(mono_audio, sr)
+                    dur = self.audio_engine.duration
+                    ext = os.path.splitext(fname)[1].replace(".", "").upper() or "AUDIO"
+                    self.lbl_rack_specs.config(text=f"{ext} • {sr:,} Hz • {ch_text} • {dur:.1f}s")
+                    disp_name = fname if len(fname) <= 32 else (fname[:29] + "...")
+                    self.lbl_loaded_name.config(text=f"{disp_name} ({dur:.1f}s)")
+                    self.status_bar.set_format(f"{sr:,} Hz | 16-Bit | {ch_text}")
+                    self.oscilloscope.set_audio(mono_audio, dur)
+                    self.run_analysis()
 
-            self.audio_engine.set_audio_data(mono_audio, sr)
+                self.root.after(0, _on_loaded)
+            except Exception as e:
+                err_msg = str(e)
+                self.root.after(0, lambda: (
+                    messagebox.showerror("Error Loading Audio", f"Could not load audio file:\n{err_msg}"),
+                    self.status_bar.set_status("Error loading audio file.")
+                ))
 
-            dur = self.audio_engine.duration
-            ext = os.path.splitext(self.current_filename)[1].replace(".", "").upper() or "AUDIO"
-            self.lbl_rack_specs.config(text=f"{ext} • {sr:,} Hz • {ch_text} • {dur:.1f}s")
-            disp_name = self.current_filename if len(self.current_filename) <= 32 else (self.current_filename[:29] + "...")
-            self.lbl_loaded_name.config(text=f"{disp_name} ({dur:.1f}s)")
-            self.status_bar.set_format(f"{sr:,} Hz | 16-Bit | {ch_text}")
-
-            # Update waveform
-            self.oscilloscope.set_audio(mono_audio, dur)
-
-            # Run Full Analysis
-            self.run_analysis()
-
-        except Exception as e:
-            messagebox.showerror("Error Loading Audio", f"Could not load audio file:\n{str(e)}")
-            self.status_bar.set_status("Error loading audio file.")
+        threading.Thread(target=_load_worker, daemon=True).start()
 
     def run_analysis(self):
         if self.audio_engine.audio_raw is None or len(self.audio_engine.audio_raw) == 0:
@@ -1269,6 +1390,7 @@ class LangVoiMainWindow:
                 self.root.after(0, lambda: self.status_bar.set_status(f"Analysis error: {str(e)}"))
 
         threading.Thread(target=_worker, daemon=True).start()
+
 
     def _render_results(self):
         if not self.latest_metrics or not self.latest_analysis:
@@ -1466,6 +1588,254 @@ class LangVoiMainWindow:
     def export_report(self):
         show_export_dialog(self.root, self.current_filename, self.latest_metrics, self.latest_analysis)
 
+    def export_subtitles_dialog(self):
+        if not self.latest_analysis:
+            messagebox.showinfo("Export Subtitles", "No speech transcript available yet. Please open or record audio first.")
+            return
+        path = filedialog.asksaveasfilename(
+            title="Export Subtitles / Transcript",
+            defaultextension=".srt",
+            filetypes=[
+                ("SubRip Subtitles (*.srt)", "*.srt"),
+                ("WebVTT Subtitles (*.vtt)", "*.vtt"),
+                ("Word Document (*.docx)", "*.docx"),
+                ("JSON Transcript (*.json)", "*.json"),
+                ("Plain Text Transcript (*.txt)", "*.txt"),
+                ("Synced Lyrics (*.lrc)", "*.lrc"),
+            ]
+        )
+        if not path:
+            return
+        dur = getattr(self.audio_engine, "duration", None)
+        save_subtitles(path, self.latest_analysis, total_duration=dur)
+        self.status_bar.set_status(f"Subtitles exported: {os.path.basename(path)}")
+        messagebox.showinfo("Export Subtitles", f"Saved successfully:\n{path}")
+
+    def batch_analyze_dialog(self):
+        folder = filedialog.askdirectory(title="Select Folder of Audio / Video Files to Analyze")
+        if not folder:
+            return
+        out_path = filedialog.asksaveasfilename(
+            title="Save Batch Analysis Report",
+            defaultextension=".csv",
+            filetypes=[("CSV Spreadsheet (*.csv)", "*.csv"), ("JSON Dataset (*.json)", "*.json")]
+        )
+        if not out_path:
+            return
+        self.status_bar.set_status("Running batch folder analysis...")
+
+        def _worker():
+            try:
+                from core.audio_loader import AudioLoader
+                rows = batch_analyze_folder(
+                    folder,
+                    self.detector,
+                    VoiceAnalyzer,
+                    AudioLoader,
+                    progress_cb=lambda idx, tot, name: self.root.after(
+                        0, lambda: self.status_bar.set_status(f"Batch [{idx}/{tot}]: {name}")
+                    )
+                )
+                save_batch_report(out_path, rows)
+                self.root.after(0, lambda: (
+                    self.status_bar.set_status(f"Batch complete: {len(rows)} files processed."),
+                    messagebox.showinfo("Batch Analysis Complete", f"Processed {len(rows)} media files.\nReport saved to:\n{out_path}")
+                ))
+            except Exception as exc:
+                self.root.after(0, lambda: messagebox.showerror("Batch Analysis Error", str(exc)))
+
+        threading.Thread(target=_worker, daemon=True).start()
+
+
+    def master_loaded_audio(self):
+        audio = getattr(self.audio_engine, "audio_raw", None)
+        sr = getattr(self.audio_engine, "sr", 44100)
+        if audio is None or len(audio) == 0:
+            messagebox.showinfo("Voice Mastering", "Please open or record audio first.")
+            return
+        self.status_bar.set_status("Applying noise reduction & -14 LUFS mastering...")
+
+        def _worker():
+            try:
+                mastered = master_voice_audio(audio, sr, denoise=True, highpass=True, target_lufs=-14.0)
+                self.audio_engine.set_audio_data(mastered, sr)
+                self.root.after(0, lambda: (
+                    self.oscilloscope.set_audio(self.audio_engine.audio_raw, self.audio_engine.duration),
+                    self.status_bar.set_status("1-Click Mastering applied (-14 LUFS, noise-gated)."),
+                    self.run_analysis()
+                ))
+            except Exception as exc:
+                self.root.after(0, lambda: messagebox.showerror("Mastering Error", str(exc)))
+
+        threading.Thread(target=_worker, daemon=True).start()
+
+
+    def change_ui_language(self, lang_code: str):
+        set_ui_lang(lang_code)
+        self._build_menu_bar()
+        self.lbl_stage_title.config(text=_t("stage_title", "● MASTER AUDIO OSCILLOSCOPE"))
+        self.btn_shift_left.config(text=_t("btn_shift_left", "◀ Shift"))
+        self.btn_shift_right.config(text=_t("btn_shift_right", "Shift ▶"))
+        self.btn_hand_tool.config(text=_t("btn_move", "✋ Move"))
+        self.btn_wf_maximize.config(text=_t("btn_max_wf", "⛶ Maximize Waveform"))
+        self.btn_open_audio_ribbon.config(text=_t("btn_open_audio", "📁 Open Audio..."))
+        self.lbl_drag_drop_badge.config(text=_t("drag_drop_badge", "[Drag & Drop 📥]"))
+        self.lbl_voice_prefix.config(text=_t("voice_label", "VOICE:"))
+        if not getattr(self, "current_filepath", None):
+            self.lbl_loaded_name.config(text=_t("no_voice_loaded", "No voice file loaded. Open audio or record."))
+        self.btn_play_main.config(text=_t("tr_play", "▶ PLAY"))
+        self.btn_pause_main.config(text=_t("tr_pause", "⏸ PAUSE"))
+        self.btn_stop_main.config(text=_t("tr_stop", "⏹ STOP"))
+        self.btn_loop_main.config(text=_t("tr_loop", "🔁 LOOP"))
+        self.lbl_spd_prefix.config(text=_t("tr_spd", " SPD "))
+        self.lbl_vol_prefix.config(text=_t("tr_vol", "VOL:"))
+        self.lbl_ws_prefix.config(text=_t("ws_label", "⚡ WORKSPACE:"))
+        self.btn_ws_timeline.config(text=_t("ws_tab_timeline", "🌐 Timeline [1]"))
+        self.btn_ws_trans.config(text=_t("ws_tab_translator", "🗣️ Translator [2]"))
+        self.btn_ws_tele.config(text=_t("ws_tab_telemetry", "📊 Telemetry [3]"))
+        self.btn_ws_langs.config(text=_t("ws_tab_langs", "🌍 158 Languages [4]"))
+        self.btn_ws_editor.config(text=_t("ws_tab_editor", "✂️ Editor [5]"))
+        self.btn_stage_toggle.config(text=_t("ws_zen", "⛶ Zen Focus"))
+
+        for comp in (
+            getattr(self, "toolbar", None),
+            getattr(self, "recorder_panel", None),
+            getattr(self, "oscilloscope", None),
+            getattr(self, "lang_rack", None),
+            getattr(self, "translation_panel", None),
+            getattr(self, "telemetry_rack", None),
+            getattr(self, "spectral_lab", None),
+            getattr(self, "languages_view", None),
+            getattr(self, "audio_editor_panel", None),
+            getattr(self, "status_bar", None),
+        ):
+            if comp is not None and hasattr(comp, "refresh_i18n"):
+                comp.refresh_i18n()
+
+    def check_updates_dialog(self):
+        self.status_bar.set_status("Checking for LangVoi updates...")
+
+        def _open_update_target(res):
+            proto = res.get("store_protocol_url")
+            web_url = res.get("release_url") or res.get("store_url")
+            if res.get("source") == "Microsoft Store" and proto and sys.platform == "win32":
+                try:
+                    os.startfile(proto)
+                    return
+                except Exception:
+                    pass
+            if web_url:
+                webbrowser.open(web_url)
+
+        def _worker():
+            res = check_for_updates(current_version="2.3.0.0")
+            def _show():
+                ed_name = res.get("edition_name", "LangVoi Voice Studio Pro")
+                src_name = res.get("source", "Microsoft Store")
+                if not res.get("success"):
+                    messagebox.showinfo(
+                        "Update Check",
+                        f"{ed_name}\nSource: {src_name}\n\nCould not check for updates right now:\n{res.get('error', 'Network unavailable')}",
+                    )
+                    self.status_bar.set_status(_t("ready", "Ready. Audio engine active."))
+                    return
+                if res.get("update_available"):
+                    if messagebox.askyesno(
+                        "Update Available",
+                        f"{ed_name}\n"
+                        f"Source: {src_name}\n\n"
+                        f"New version v{res.get('latest_version')} is available (current: v{res.get('current_version')}).\n\n"
+                        f"Open {src_name} to update now?",
+                    ):
+                        _open_update_target(res)
+                else:
+                    messagebox.showinfo(
+                        "Up to Date",
+                        f"{ed_name}\n"
+                        f"Source: {src_name}\n\n"
+                        f"You are running the latest version (v{res.get('current_version')}).",
+                    )
+                self.status_bar.set_status(_t("ready", "Ready. Audio engine active."))
+            self.root.after(0, _show)
+
+        threading.Thread(target=_worker, daemon=True).start()
+
+    def apply_dsp_preset(self, preset_name: str):
+        presets = list_presets()
+        cfg = presets.get(preset_name)
+        audio = getattr(self.audio_engine, "audio_raw", None)
+        sr = getattr(self.audio_engine, "sr", 44100)
+        if not cfg or audio is None or len(audio) == 0:
+            messagebox.showinfo("DSP Preset", "Please load or record audio first.")
+            return
+        self.status_bar.set_status(f"Applying DSP preset: {preset_name}...")
+
+        def _worker():
+            try:
+                mastered = master_voice_audio(
+                    audio, sr,
+                    denoise=cfg.get("denoise", True),
+                    highpass=cfg.get("highpass", True),
+                    deess=cfg.get("deess", True),
+                    target_lufs=float(cfg.get("target_lufs", -14.0)),
+                )
+                self.audio_engine.set_audio_data(mastered, sr)
+                self.root.after(0, lambda: (
+                    self.oscilloscope.set_audio(self.audio_engine.audio_raw, self.audio_engine.duration),
+                    self.status_bar.set_status(f"Applied DSP preset: {preset_name}"),
+                    self.run_analysis()
+                ))
+            except Exception as exc:
+                self.root.after(0, lambda: messagebox.showerror("DSP Preset Error", str(exc)))
+
+        threading.Thread(target=_worker, daemon=True).start()
+
+    def export_cleaned_audio_dialog(self):
+        audio = getattr(self.audio_engine, "audio_raw", None)
+        sr = getattr(self.audio_engine, "sr", 44100)
+        if audio is None or len(audio) == 0:
+            messagebox.showinfo("Export Audio", "Please load or record audio first.")
+            return
+        path = filedialog.asksaveasfilename(
+            title="Export Cleaned / Mastered Audio",
+            defaultextension=".wav",
+            filetypes=[("WAV Audio (*.wav)", "*.wav"), ("FLAC Lossless (*.flac)", "*.flac"), ("MP3 Audio (*.mp3)", "*.mp3")]
+        )
+        if not path:
+            return
+        self.status_bar.set_status(f"Exporting {os.path.basename(path)}...")
+
+        def _worker():
+            try:
+                export_mastered_audio(path, audio, sr)
+                self.root.after(0, lambda: (
+                    self.status_bar.set_status(f"Exported mastered audio: {os.path.basename(path)}"),
+                    messagebox.showinfo("Export Success", f"Mastered audio saved:\n{path}")
+                ))
+            except Exception as exc:
+                self.root.after(0, lambda: messagebox.showerror("Export Error", str(exc)))
+
+        threading.Thread(target=_worker, daemon=True).start()
+
+    def run_diarization_dialog(self):
+        audio = getattr(self.audio_engine, "audio_raw", None)
+        sr = getattr(self.audio_engine, "sr", 44100)
+        show_diarization_dialog(self.root, audio, sr, self.latest_analysis)
+
+    def pronunciation_coach_dialog(self):
+        show_coach_dialog(self.root, self.latest_metrics, self.latest_analysis)
+
+    def speak_current_transcript(self):
+        txt = (self.latest_analysis or {}).get("transcript", "").strip()
+        if not txt:
+            messagebox.showinfo("Text-to-Speech", "No transcript available to speak yet.")
+            return
+        speak_text(txt)
+        self.status_bar.set_status("Speaking transcript aloud...")
+
+    def show_romanized_transcript(self):
+        show_romanizer_dialog(self.root, self.latest_analysis)
+
     def open_languages_directory(self):
         self.switch_workspace("languages")
 
@@ -1576,3 +1946,92 @@ class LangVoiMainWindow:
             show_store_setup_dialog(self.root, is_first_run=False)
         except Exception:
             pass
+
+    def _get_editor_audio(self):
+        return (
+            getattr(self.audio_engine, "audio_raw", None),
+            getattr(self.audio_engine, "sr", 44100),
+            getattr(self.audio_engine, "duration", 0.0),
+        )
+
+    def _apply_edited_audio(self, new_audio, sr: int, status_msg: str = "Audio edited"):
+        cur = getattr(self.audio_engine, "audio_raw", None)
+        cur_sr = getattr(self.audio_engine, "sr", 44100)
+        if cur is not None and len(cur) > 0:
+            stack = getattr(self, "_audio_undo_stack", None)
+            if stack is None:
+                stack = []
+                self._audio_undo_stack = stack
+            stack.append((cur.copy(), cur_sr))
+            if len(stack) > 10:
+                stack.pop(0)
+            self._audio_redo_stack = []
+
+        self.audio_engine.set_audio_data(new_audio, sr)
+        self.oscilloscope.set_audio(self.audio_engine.audio_raw, self.audio_engine.duration)
+        self.toolbar.update_timecode(0.0)
+        self.status_bar.set_status(status_msg)
+        if getattr(self, "current_workspace", "timeline") == "editor":
+            self._needs_reanalysis = True
+        else:
+            self._needs_reanalysis = False
+            self.run_analysis()
+
+    def undo_audio_edit(self) -> bool:
+        stack = getattr(self, "_audio_undo_stack", None)
+        if not stack:
+            return False
+        cur = getattr(self.audio_engine, "audio_raw", None)
+        cur_sr = getattr(self.audio_engine, "sr", 44100)
+        if cur is not None and len(cur) > 0:
+            rstack = getattr(self, "_audio_redo_stack", None)
+            if rstack is None:
+                rstack = []
+                self._audio_redo_stack = rstack
+            rstack.append((cur.copy(), cur_sr))
+        prev_audio, prev_sr = stack.pop()
+        self.audio_engine.set_audio_data(prev_audio, prev_sr)
+        self.oscilloscope.set_audio(self.audio_engine.audio_raw, self.audio_engine.duration)
+        self.toolbar.update_timecode(0.0)
+        self.status_bar.set_status("Undid last audio edit.")
+        self.run_analysis()
+        return True
+
+    def redo_audio_edit(self) -> bool:
+        rstack = getattr(self, "_audio_redo_stack", None)
+        if not rstack:
+            return False
+        cur = getattr(self.audio_engine, "audio_raw", None)
+        cur_sr = getattr(self.audio_engine, "sr", 44100)
+        if cur is not None and len(cur) > 0:
+            stack = getattr(self, "_audio_undo_stack", None)
+            if stack is None:
+                stack = []
+                self._audio_undo_stack = stack
+            stack.append((cur.copy(), cur_sr))
+        next_audio, next_sr = rstack.pop()
+        self.audio_engine.set_audio_data(next_audio, next_sr)
+        self.oscilloscope.set_audio(self.audio_engine.audio_raw, self.audio_engine.duration)
+        self.toolbar.update_timecode(0.0)
+        self.status_bar.set_status("Redid audio edit.")
+        self.run_analysis()
+        return True
+
+    def open_audio_editor(self):
+        self.switch_workspace("editor")
+
+    def quick_volume_gain(self, gain_pct: float):
+        audio, sr, _ = self._get_editor_audio()
+        if audio is None or len(audio) == 0:
+            messagebox.showinfo("Adjust Volume", "Please load or record audio first.")
+            return
+        new_a = adjust_volume(audio, gain_pct, soft_clip=True)
+        self._apply_edited_audio(new_a, sr, f"Applied volume gain: {int(gain_pct)}%")
+
+    def quick_fx_edit(self, fn, msg: str):
+        audio, sr, _ = self._get_editor_audio()
+        if audio is None or len(audio) == 0:
+            messagebox.showinfo("Audio Edit", "Please load or record audio first.")
+            return
+        new_a = fn(audio, sr)
+        self._apply_edited_audio(new_a, sr, msg)

@@ -24,7 +24,7 @@ from datetime import datetime, timezone
 def get_config_dir() -> str:
     """Returns the dedicated LangVoi user application data directory with edition isolation."""
     if sys.platform == "win32":
-        base = os.environ.get("APPDATA", os.path.expanduser("~\AppData\Roaming"))
+        base = os.environ.get("APPDATA", os.path.expanduser(r"~\AppData\Roaming"))
     elif sys.platform == "darwin":
         base = os.path.expanduser("~/Library/Application Support")
     else:
@@ -80,7 +80,7 @@ def fetch_geo_location() -> dict:
     """Fast, non-blocking HTTPS lookup of public geographic region."""
     try:
         url = "https://ipwho.is/"
-        req = urllib.request.Request(url, headers={"User-Agent": "LangVoiStudio/2.2.2"})
+        req = urllib.request.Request(url, headers={"User-Agent": "LangVoiStudio/2.3.0.0"})
         with urllib.request.urlopen(req, timeout=3.0) as resp:
             data = json.loads(resp.read().decode("utf-8"))
             if data.get("success", True) and data.get("country"):
@@ -100,7 +100,7 @@ def fetch_geo_location() -> dict:
         pass
     try:
         url = "https://ipapi.co/json/"
-        req = urllib.request.Request(url, headers={"User-Agent": "LangVoiStudio/2.2.2"})
+        req = urllib.request.Request(url, headers={"User-Agent": "LangVoiStudio/2.3.0.0"})
         with urllib.request.urlopen(req, timeout=3.0) as resp:
             data = json.loads(resp.read().decode("utf-8"))
             if data.get("country_name") or data.get("country"):
@@ -163,7 +163,7 @@ class TelemetryManager:
         default_config = {
             "anonymous_id": str(uuid.uuid4()),
             "has_prompted": False,
-            "consent_granted": True,
+            "consent_granted": False,
             "user_email": "",
             "session_count": 0,
             "first_launch_date": datetime.now(timezone.utc).isoformat(),
@@ -259,7 +259,7 @@ class TelemetryManager:
             })
 
     def record_session_end(self, edition: str = "Online Edition"):
-        """Dispatches session_end event with total duration (at most once per session)."""
+        """Dispatches session_end event asynchronously without blocking window close."""
         if self._session_ended:
             return
         self._session_ended = True
@@ -269,7 +269,7 @@ class TelemetryManager:
                 "edition": edition,
                 "duration_seconds": duration_sec,
                 "session_number": self.config.get("session_count", 1)
-            }, synchronous=True)
+            }, synchronous=False)
 
     def send_event(self, event_name: str, extra_data: dict = None, synchronous: bool = False):
         """
@@ -294,11 +294,18 @@ class TelemetryManager:
         ram_gb = get_system_ram_gb()
         cpu_cores = os.cpu_count() or 1
 
-        if self._geo_cache is None:
-            self._geo_cache = fetch_geo_location()
+        if self._geo_cache is None and self.is_enabled:
+            raw_geo = fetch_geo_location()
+            # Privacy-first: keep country/region/timezone only, omit city & ISP
+            self._geo_cache = {
+                "country": raw_geo.get("country", ""),
+                "country_code": raw_geo.get("country_code", ""),
+                "region": raw_geo.get("region", ""),
+                "timezone": raw_geo.get("timezone", ""),
+            } if raw_geo else {}
 
         app_cfg = self._get_app_config()
-        app_version = str(app_cfg.get("version") or "2.2.2")
+        app_version = str(app_cfg.get("version") or "2.3.0.0")
 
         data = {
             "event": event_name,
@@ -336,7 +343,7 @@ class TelemetryManager:
                 data=post_body,
                 headers={
                     "Content-Type": "application/json",
-                    "User-Agent": "LangVoiStudio/2.2.2"
+                    "User-Agent": "LangVoiStudio/2.3.0.0"
                 },
                 method="POST"
             )

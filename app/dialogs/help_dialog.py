@@ -15,6 +15,7 @@ import platform
 import tkinter as tk
 from tkinter import ttk
 from app.theme import Theme
+from core.i18n import t as _t
 
 
 class HelpDialog(tk.Toplevel):
@@ -25,7 +26,7 @@ class HelpDialog(tk.Toplevel):
         super().__init__(parent)
         HelpDialog._instance = self
 
-        self.title("LangVoi Voice Studio Pro — Official Documentation & Knowledge Hub")
+        self.title(_t("dlg_help_title", "LangVoi Voice Studio Pro — Official Documentation & Knowledge Hub"))
         self.configure(bg=Theme.BG_ROOT)
 
         # -------------------------------------------------------------
@@ -69,7 +70,7 @@ class HelpDialog(tk.Toplevel):
         title_col.pack(side="left", fill="both", expand=True, pady=6)
         tk.Label(
             title_col,
-            text="LANGVOI VOICE STUDIO PRO — MASTER DOCUMENTATION & SYSTEM GUIDE",
+            text=_t("doc_banner_title", "LANGVOI VOICE STUDIO PRO — MASTER DOCUMENTATION & USER GUIDE"),
             font=Theme.FONT_TITLE,
             fg=Theme.COLOR_CYAN,
             bg=Theme.BG_HEADER,
@@ -77,7 +78,7 @@ class HelpDialog(tk.Toplevel):
         ).pack(fill="x")
         tk.Label(
             title_col,
-            text="Designed & Engineered by Prince Sanchela • Neural Whisper LID & Acoustic Biometrics",
+            text=_t("doc_banner_sub", "v2.3.0.0 • Designed & Engineered by Prince Sanchela • Neural Whisper LID & Acoustic Biometrics"),
             font=Theme.FONT_MONO,
             fg=Theme.TEXT_MUTED,
             bg=Theme.BG_HEADER,
@@ -86,7 +87,7 @@ class HelpDialog(tk.Toplevel):
 
         btn_close = tk.Button(
             banner,
-            text="✕ Close",
+            text=f"✕ {_t('dlg_close', 'Close')}",
             command=self._on_close,
             font=Theme.FONT_SUBTITLE,
             bg=Theme.BG_PANEL,
@@ -123,14 +124,14 @@ class HelpDialog(tk.Toplevel):
         self.nb.pack(fill="both", expand=True, padx=8, pady=8)
 
         # Create all 8 unified documentation tabs
-        self.tab_quickstart = self._create_scrollable_tab("🚀 Quick Start")
-        self.tab_lid = self._create_scrollable_tab("🌐 Language Detection")
-        self.tab_acoustics = self._create_scrollable_tab("📊 Acoustic Biometrics")
-        self.tab_racks = self._create_scrollable_tab("🎛️ Studio Hardware Racks")
-        self.tab_shortcuts = self._create_scrollable_tab("⌨️ Shortcuts & Hotkeys")
-        self.tab_license = self._create_scrollable_tab("📜 License (EULA)")
-        self.tab_about = self._create_scrollable_tab("ℹ️ About & Diagnostics")
-        self.tab_faq = self._create_scrollable_tab("❓ FAQ & Support")
+        self.tab_quickstart = self._create_scrollable_tab(_t("doc_tab_quickstart", "🚀 Quick Start"))
+        self.tab_lid = self._create_scrollable_tab(_t("doc_tab_lid", "🌐 Language Detection"))
+        self.tab_acoustics = self._create_scrollable_tab(_t("doc_tab_acoustics", "📊 Acoustic Biometrics"))
+        self.tab_racks = self._create_scrollable_tab(_t("doc_tab_racks", "🎛️ Studio Hardware Racks"))
+        self.tab_shortcuts = self._create_scrollable_tab(_t("doc_tab_shortcuts", "⌨️ Shortcuts & Hotkeys"))
+        self.tab_license = self._create_scrollable_tab(_t("doc_tab_license", "📜 License (EULA)"))
+        self.tab_about = self._create_scrollable_tab(_t("doc_tab_about", "ℹ️ About & Diagnostics"))
+        self.tab_faq = self._create_scrollable_tab(_t("doc_tab_faq", "❓ FAQ & Support"))
 
         # Build contents
         self._build_quickstart()
@@ -206,27 +207,25 @@ class HelpDialog(tk.Toplevel):
     # =========================================================================
     def _build_quickstart(self):
         f = self.tab_quickstart
-        self._sec_title(f, "🚀 Quick Start: 3 Steps to Full Audio Intelligence")
-        self._p(f, "LangVoi Voice Studio Pro is a high-definition audio engineering workstation designed & engineered by Prince Sanchela. It combines classic studio mastering with instant speech language identification and laboratory acoustic biometrics.")
+        self._sec_title(f, _t("doc_qs_title", "🚀 Quick Start: 3 Steps to Full Audio Intelligence"))
+        self._p(f, "LangVoi Voice Studio Pro v2.3.0.0 is a high-definition audio engineering workstation designed & engineered by Prince Sanchela. It combines studio-grade DSP mastering (-14 LUFS), multilingual speech identification, speaker diarization, live captions, and laboratory acoustic biometrics.")
 
-        self._step(f, "Step 1: Import or Record Audio", [
-            ("📁 Open Audio File", "Click '📁 Open' or press Ctrl+O. Universally decodes WAV, MP3, M4A, FLAC, OGG, AAC, WMA, OPUS, and WebM audio formats."),
-            ("🔴 Live Microphone", "Select your physical microphone from the dropdown under 'LIVE STUDIO MICROPHONE RECORDER', then click 'Record Voice' to record speech live with animated peak meters."),
-            ("⚡ Bundled Presets", "Click the '🇺🇸 EN', '🇪🇸 ES', or '🇨🇳 ZH' preset buttons on the top toolbar for instant demonstration with genuine spoken speech.")
+        self._step(f, "Step 1: Import Audio / Video or Record Live", [
+            ("📁 Open Media (Audio & Video)", "Click '📁 Open File' or press Ctrl+O (or drag & drop). Decodes WAV (16/24/32-bit, Float, RF64), MP3, M4A, FLAC, OGG, AAC, WMA, OPUS, WebM, and extracts audio from MP4, MKV, MOV, AVI, and M4V video containers."),
+            ("🔴 Live Microphone", "Select your physical microphone from the Mic selector in the input ribbon, then click '● Record' to capture speech live with real-time VU meters."),
+            ("⚡ Bundled Presets", "Click '🇺🇸 EN', '🇪🇸 ES', or '🇨🇳 ZH' on the top toolbar for instant demonstration with studio speech samples.")
         ])
 
-        self._step(f, "Step 2: Automated Analysis & Language Identification", [
-            ("⚡ Automatic Execution", "The moment audio is loaded or recorded, LangVoi automatically runs its 3-tier intelligence pipeline:"),
-            ("1. Acoustic DSP", "Profiles RMS amplitude, peak decibels, fundamental frequency (F0 pitch), and vocal registers in milliseconds."),
-            ("2. Neural Whisper LID", "Resamples speech to 16 kHz in memory and detects the spoken language across 90+ world languages with real-time transcription."),
-            ("3. Visualization", "Updates the Oscilloscope waveform, Stereo VU meters, 8 Telemetry instruments, and 64-band FFT Spectrogram.")
+        self._step(f, "Step 2: Automated Analysis, Diarization & Mastering", [
+            ("⚡ Automatic Execution", "The moment media is loaded or recorded, LangVoi automatically runs its 3-tier intelligence pipeline:"),
+            ("1. Acoustic DSP & Mastering", "Profiles F0 pitch, SNR, tempo, VAD, and timbre in milliseconds. Use Analysis -> 1-Click Noise Reduction & Master (-14 LUFS) or DSP Presets to clean and normalize voice audio."),
+            ("2. Neural Whisper LID & Diarization", "Resamples speech to 16 kHz in memory, detects 90+ spoken languages with multi-language timeline segments, and supports Speaker Diarization, Pronunciation Coaching, Phonetic Romanization, and Live Captions."),
+            ("3. Visualization & Translation", "Updates the Oscilloscope, Stereo VU meters, 8 Telemetry instruments, 64-band FFT Spectrogram, and Real-Time Speech Translation Engine.")
         ])
 
-        self._step(f, "Step 3: Export Formal Lab Reports", [
-            ("📄 Exporting Results", "Click '📄 Export' or press Ctrl+P to open the Export Laboratory Report wizard:"),
-            ("• HTML Report", "A comprehensive, beautifully styled printable document with tables and full telemetry."),
-            ("• JSON Data", "Full machine-readable raw metrics dictionary for database storage and AI workflows."),
-            ("• CSV Export", "Tabular metrics suitable for Excel, scientific spreadsheets, and R statistical analysis.")
+        self._step(f, "Step 3: Export Subtitles, Transcripts & Lab Reports", [
+            ("📄 Laboratory Reports (Ctrl+P)", "Export printable HTML/PDF reports, JSON telemetry datasets, or CSV spreadsheets—or run Batch Analyze Folder across an entire directory."),
+            ("🎬 Subtitles & Documents", "Use File -> Export Subtitles to save time-synced SRT, WebVTT (.vtt), LRC lyrics, clean TXT transcripts, JSON, or formatted Word (.docx) documents.")
         ])
 
     # =========================================================================
@@ -234,7 +233,7 @@ class HelpDialog(tk.Toplevel):
     # =========================================================================
     def _build_lid(self):
         f = self.tab_lid
-        self._sec_title(f, "🌐 LangVoi Neural Whisper Language Identification Engine")
+        self._sec_title(f, _t("doc_lid_title", "🌐 LangVoi Neural Whisper Language Identification Engine"))
         self._p(f, "LangVoi incorporates an in-memory neural language identification pipeline powered by deep acoustic transformer architecture.")
 
         self._card(f, "Tier 1: Neural Whisper LID Engine (Primary High-Accuracy & Speed)", [
@@ -260,7 +259,7 @@ class HelpDialog(tk.Toplevel):
     # =========================================================================
     def _build_acoustics(self):
         f = self.tab_acoustics
-        self._sec_title(f, "📊 Scientific Acoustic Telemetry & Biometrics Guide")
+        self._sec_title(f, _t("doc_acoustics_title", "📊 Scientific Acoustic Telemetry & Biometrics Guide"))
         self._p(f, "The central Telemetry Rack houses 8 laboratory-calibrated instruments computed directly by NumPy DSP autocorrelation and spectral analysis:")
 
         telemetry_items = [
@@ -282,7 +281,7 @@ class HelpDialog(tk.Toplevel):
     # =========================================================================
     def _build_racks(self):
         f = self.tab_racks
-        self._sec_title(f, "🎛️ Studio Hardware Racks & Workstation Interface")
+        self._sec_title(f, _t("doc_racks_title", "🎛️ Studio Hardware Racks & Workstation Interface"))
         self._p(f, "LangVoi is styled as an authentic audio mastering workstation with hardware-grade controls:")
 
         racks = [
@@ -302,7 +301,7 @@ class HelpDialog(tk.Toplevel):
     # =========================================================================
     def _build_shortcuts(self):
         f = self.tab_shortcuts
-        self._sec_title(f, "⌨️ Keyboard Shortcuts & Workflow Reference")
+        self._sec_title(f, _t("doc_shortcuts_title", "⌨️ Keyboard Shortcuts & Workflow Reference"))
         self._p(f, "Use these shortcuts to accelerate your workflow without lifting your hands from the keyboard:")
 
         shortcuts = [
@@ -337,7 +336,7 @@ class HelpDialog(tk.Toplevel):
     # =========================================================================
     def _build_license(self):
         f = self.tab_license
-        self._sec_title(f, "📜 Software License Agreement (EULA)")
+        self._sec_title(f, _t("doc_license_title", "📜 Software License Agreement (EULA)"))
         self._p(f, "LangVoi Voice Studio Pro is proprietary software created and engineered by Prince Sanchela. Review the official terms below:")
 
         box_frame = tk.Frame(f, bg="#080a10", relief="sunken", bd=1)
@@ -379,13 +378,26 @@ class HelpDialog(tk.Toplevel):
     # =========================================================================
     def _build_about(self):
         f = self.tab_about
-        self._sec_title(f, "ℹ️ About LangVoi Voice Studio Pro & System Diagnostics")
+        self._sec_title(f, _t("doc_about_title", "ℹ️ About LangVoi Voice Studio Pro & System Diagnostics"))
         self._p(f, "Official engineering metadata and live workstation hardware diagnostics:")
+
+        ed_name = "LangVoi Voice Studio Pro"
+        ed_ver = "2.3.0.0"
+        try:
+            import json as _json
+            cfg_p = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(__file__))), "config", "app_config.json")
+            if os.path.exists(cfg_p):
+                with open(cfg_p, "r", encoding="utf-8") as _cf:
+                    _cd = _json.load(_cf)
+                    ed_name = _cd.get("software_name") or ed_name
+                    ed_ver = _cd.get("version") or ed_ver
+        except Exception:
+            pass
 
         badge_card = tk.Frame(f, bg=Theme.BG_HEADER, relief="raised", bd=1, padx=14, pady=10)
         badge_card.pack(fill="x", pady=(0, 10))
 
-        tk.Label(badge_card, text="LangVoi Voice Studio Pro [Build 2.2 — HD Native Edition]", font=("Inter", 12, "bold"), fg="#ffffff", bg=Theme.BG_HEADER, anchor="w").pack(fill="x")
+        tk.Label(badge_card, text=f"{ed_name} [Build {ed_ver} — HD Native Edition]", font=("Inter", 12, "bold"), fg="#ffffff", bg=Theme.BG_HEADER, anchor="w").pack(fill="x")
         tk.Label(badge_card, text="Lead Architect & Creator: Prince Sanchela", font=("Inter", 10, "bold"), fg=Theme.COLOR_AMBER, bg=Theme.BG_HEADER, anchor="w").pack(fill="x", pady=(2, 0))
         tk.Label(badge_card, text="Copyright © 2026 Prince Sanchela. All Worldwide Rights Reserved.", font=Theme.FONT_MONO, fg=Theme.TEXT_MUTED, bg=Theme.BG_HEADER, anchor="w").pack(fill="x")
 
@@ -415,19 +427,21 @@ class HelpDialog(tk.Toplevel):
     # =========================================================================
     def _build_faq(self):
         f = self.tab_faq
-        self._sec_title(f, "❓ Frequently Asked Questions & Troubleshooting")
+        self._sec_title(f, _t("doc_faq_title", "❓ Frequently Asked Questions & Troubleshooting"))
 
         faqs = [
             ("Q: How many languages does LangVoi support?",
-             "A: LangVoi includes acoustic metadata and directory entries for 150+ worldwide spoken languages. The LangVoi Neural Whisper LID Engine directly identifies 90+ spoken languages and dialects."),
-            ("Q: What audio formats can I import?",
-             "A: LangVoi supports all standard desktop audio formats: WAV (PCM 16/24/32-bit, IEEE Float, RF64), MP3, M4A, AAC, FLAC, OGG, OPUS, WMA, AIFF, and WebM."),
+             "A: LangVoi includes acoustic metadata and directory entries for 158 worldwide spoken languages. The Neural Whisper LID Engine identifies 90+ spoken languages and dialects, and the studio UI supports 9 languages (English, Gujarati, Hindi, Spanish, French, German, Chinese, Japanese, Arabic)."),
+            ("Q: What audio and video formats can I import?",
+             "A: LangVoi supports WAV (PCM 16/24/32-bit, IEEE Float, RF64), MP3, M4A, AAC, FLAC, OGG, OPUS, WMA, AIFF, WebM, plus video containers (MP4, MKV, MOV, AVI, M4V) with automatic audio extraction."),
+            ("Q: How do updates work for my edition?",
+             "A: Use Help -> Check for Updates. Windows Store editions (Online & AllRounder) check Microsoft Store directly using your edition's Store Product ID, while standalone/Linux builds check GitHub Releases."),
             ("Q: Does it work without an internet connection?",
-             "A: Yes! If offline, LangVoi automatically switches to its Tier 3 Autonomous Acoustic & Prosodic Profiler, which computes pitch stability, vocalic ratio, rhythm, and spectral dynamics locally using NumPy."),
+             "A: Yes! The AllRounder Edition includes bundled offline Whisper models, and if offline, LangVoi automatically switches to its Tier 3 Autonomous Acoustic & Prosodic Profiler using NumPy."),
             ("Q: How do I get the most accurate language detection results?",
-             "A: Provide at least 5 to 10 seconds of clear spoken speech. Avoid pure silence, background music, or synthetic sine waves, as speech recognition requires phonetic vowel and consonant formants."),
+             "A: Provide at least 5 to 10 seconds of clear spoken speech. You can also run Analysis -> 1-Click Noise Reduction & Master (-14 LUFS) before profiling."),
             ("Q: Can I share this software with other Windows users?",
-             "A: Yes. You can share 'LangVoi_Studio_v2.2_Package.zip'. Recipients simply unzip and double-click 'LangVoi_Studio.exe' or 'Install_LangVoi.bat' for a complete Windows desktop setup.")
+             "A: Yes. You can share 'LangVoi_Studio_v2.3_Package.zip' or install directly from the Microsoft Store. Recipients can unzip and run 'LangVoi_Studio.exe' or 'Install_LangVoi.bat'.")
         ]
 
         for q, a in faqs:

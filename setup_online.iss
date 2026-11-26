@@ -6,7 +6,7 @@
 
 #define MyAppName "LangVoi Voice Studio (Online Edition)"
 #define MyAppShortName "LangVoi Online"
-#define MyAppVersion "2.2.5.0"
+#define MyAppVersion "2.3.0.0"
 #define MyAppPublisher "Prince Sanchela"
 #define MyAppCopyright "Copyright (C) 2026 Prince Sanchela. All Rights Reserved."
 #define MyAppURL "https://github.com/PrinceSanchela/LangVoi"
@@ -56,13 +56,13 @@ WizardSmallImageFile=assets\wizard_small.png
 ArchitecturesInstallIn64BitMode=x64compatible
 
 ; Comprehensive Windows Version Information & Metadata
-VersionInfoVersion=2.2.5.0
+VersionInfoVersion=2.3.0.0
 VersionInfoCompany={#MyAppPublisher}
 VersionInfoDescription={#MyAppName} Setup
 VersionInfoTextVersion={#MyAppVersion}
 VersionInfoCopyright={#MyAppCopyright}
 VersionInfoProductName={#MyAppName}
-VersionInfoProductVersion=2.2.5.0
+VersionInfoProductVersion=2.3.0.0
 
 [Languages]
 Name: "english"; MessagesFile: "compiler:Default.isl"

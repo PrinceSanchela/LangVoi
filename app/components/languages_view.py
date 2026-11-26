@@ -8,6 +8,7 @@ import tkinter as tk
 from tkinter import ttk
 from app.theme import Theme
 from core.languages_db import get_all_languages_list, get_language
+from core.i18n import t as _t
 
 
 class EmbeddedLanguagesConsole(tk.Frame):
@@ -18,10 +19,11 @@ class EmbeddedLanguagesConsole(tk.Frame):
         s_frame = tk.Frame(self, bg=Theme.BG_HEADER, padx=10, pady=6, relief="groove", bd=1)
         s_frame.pack(fill="x", padx=6, pady=(4, 4))
 
-        tk.Label(
-            s_frame, text="🔍 Instant Search / Filter 158 Languages:",
+        self.lbl_search_title = tk.Label(
+            s_frame, text=_t("lv_search", "🔍 Instant Search / Filter 158 Languages:"),
             font=Theme.FONT_SUBTITLE, fg=Theme.COLOR_CYAN, bg=Theme.BG_HEADER
-        ).pack(side="left", padx=(0, 8))
+        )
+        self.lbl_search_title.pack(side="left", padx=(0, 8))
 
         self.ent_search = tk.Entry(
             s_frame, font=("Consolas", 10), bg="#080a10", fg="#38bdf8",
@@ -29,15 +31,15 @@ class EmbeddedLanguagesConsole(tk.Frame):
         )
         self.ent_search.pack(side="left", fill="x", expand=True, padx=(0, 10), ipady=3)
 
-        btn_clear = tk.Button(
-            s_frame, text="Clear", command=self._clear_filter,
+        self.btn_clear = tk.Button(
+            s_frame, text=_t("lv_clear", "Clear"), command=self._clear_filter,
             font=Theme.FONT_LABEL, bg=Theme.BG_PANEL, fg=Theme.TEXT_MAIN,
             relief="raised", bd=1, padx=8, pady=1
         )
-        btn_clear.pack(side="right", padx=(6, 0))
+        self.btn_clear.pack(side="right", padx=(6, 0))
 
         self.lbl_count = tk.Label(
-            s_frame, text="Showing: 0 languages",
+            s_frame, text=f"{_t('lv_showing', 'Showing:')} 0",
             font=Theme.FONT_MONO, fg=Theme.TEXT_MUTED, bg=Theme.BG_HEADER
         )
         self.lbl_count.pack(side="right", padx=(8, 6))
@@ -51,12 +53,12 @@ class EmbeddedLanguagesConsole(tk.Frame):
         columns = ("flag", "name", "native", "code", "family", "speakers")
         self.tree = ttk.Treeview(tree_frame, columns=columns, show="headings", selectmode="browse")
 
-        self.tree.heading("flag", text="Flag")
-        self.tree.heading("name", text="Language Name")
-        self.tree.heading("native", text="Native Script")
-        self.tree.heading("code", text="ISO Code")
-        self.tree.heading("family", text="Linguistic Family")
-        self.tree.heading("speakers", text="Est. Speakers")
+        self.tree.heading("flag", text=_t("lv_col_flag", "Flag"))
+        self.tree.heading("name", text=_t("lv_col_name", "Language Name"))
+        self.tree.heading("native", text=_t("lv_col_native", "Native Script"))
+        self.tree.heading("code", text=_t("lv_col_code", "ISO Code"))
+        self.tree.heading("family", text=_t("lv_col_family", "Linguistic Family"))
+        self.tree.heading("speakers", text=_t("lv_col_speakers", "Est. Speakers"))
 
         self.tree.column("flag", width=55, minwidth=45, anchor="center", stretch=False)
         self.tree.column("name", width=180, minwidth=130, anchor="w", stretch=True)
@@ -92,10 +94,22 @@ class EmbeddedLanguagesConsole(tk.Frame):
             self.tree.focus(first_item[0])
             self._update_inspector_by_code(self.all_langs[0].get("code", "en"))
 
+    def refresh_i18n(self):
+        self.lbl_search_title.config(text=_t("lv_search", "🔍 Instant Search / Filter 158 Languages:"))
+        self.btn_clear.config(text=_t("lv_clear", "Clear"))
+        self.tree.heading("flag", text=_t("lv_col_flag", "Flag"))
+        self.tree.heading("name", text=_t("lv_col_name", "Language Name"))
+        self.tree.heading("native", text=_t("lv_col_native", "Native Script"))
+        self.tree.heading("code", text=_t("lv_col_code", "ISO Code"))
+        self.tree.heading("family", text=_t("lv_col_family", "Linguistic Family"))
+        self.tree.heading("speakers", text=_t("lv_col_speakers", "Est. Speakers"))
+        self.lbl_insp_hdr.config(text=_t("lv_inspector", "🔬 LANGUAGE INTELLIGENCE INSPECTOR"))
+
     def _build_inspector(self, parent):
         hdr = tk.Frame(parent, bg=Theme.BG_HEADER, height=24)
         hdr.pack(side="top", fill="x")
-        tk.Label(hdr, text="🔬 LANGUAGE INTELLIGENCE INSPECTOR", font=Theme.FONT_SUBTITLE, fg=Theme.COLOR_CYAN, bg=Theme.BG_HEADER).pack(side="left", padx=6)
+        self.lbl_insp_hdr = tk.Label(hdr, text=_t("lv_inspector", "🔬 LANGUAGE INTELLIGENCE INSPECTOR"), font=Theme.FONT_SUBTITLE, fg=Theme.COLOR_CYAN, bg=Theme.BG_HEADER)
+        self.lbl_insp_hdr.pack(side="left", padx=6)
 
         content = tk.Frame(parent, bg=Theme.BG_PANEL, padx=8, pady=8)
         content.pack(fill="both", expand=True)

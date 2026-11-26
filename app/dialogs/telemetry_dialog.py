@@ -7,6 +7,7 @@ Architect: Prince Sanchela.
 import tkinter as tk
 from app.theme import Theme
 from core.telemetry import telemetry
+from core.i18n import t as _t
 
 
 def show_telemetry_consent_dialog(parent, on_complete=None, force_show=False, edition="Online Edition"):
@@ -20,7 +21,7 @@ def show_telemetry_consent_dialog(parent, on_complete=None, force_show=False, ed
         return
 
     dialog = tk.Toplevel(parent)
-    dialog.title("LangVoi Creator Experience & Privacy Transparency")
+    dialog.title(_t("dlg_tel_title", "LangVoi Creator Experience & Privacy Transparency"))
     dialog.geometry("820x680")
     dialog.minsize(800, 640)
     dialog.configure(bg=Theme.BG_ROOT)
@@ -58,7 +59,7 @@ def show_telemetry_consent_dialog(parent, on_complete=None, force_show=False, ed
 
     title_lbl = tk.Label(
         main_frame,
-        text="Welcome to LangVoi Voice Studio Pro",
+        text=_t("dlg_tel_hdr", "Welcome to LangVoi Voice Studio Pro"),
         font=("Segoe UI", 16, "bold"),
         fg=Theme.TEXT_MAIN,
         bg=Theme.BG_ROOT
