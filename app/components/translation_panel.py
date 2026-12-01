@@ -8,6 +8,7 @@ import tkinter as tk
 from tkinter import ttk
 from app.theme import Theme
 from core.translator import Translator, TRANSLATION_LANGUAGES
+from core.i18n import t as _t
 
 
 class TranslationPanel(tk.Frame):
@@ -22,10 +23,11 @@ class TranslationPanel(tk.Frame):
         # Header
         hdr = tk.Frame(self, bg=Theme.BG_HEADER, height=22)
         hdr.pack(side="top", fill="x")
-        tk.Label(
-            hdr, text="● REAL-TIME SPEECH TRANSLATION ENGINE",
+        self.lbl_hdr = tk.Label(
+            hdr, text=_t("tp_header", "● REAL-TIME SPEECH TRANSLATION ENGINE"),
             font=Theme.FONT_SUBTITLE, fg="#f59e0b", bg=Theme.BG_HEADER
-        ).pack(side="left", padx=6)
+        )
+        self.lbl_hdr.pack(side="left", padx=6)
 
         body = tk.Frame(self, bg=Theme.BG_PANEL, padx=6, pady=4)
         body.pack(fill="both", expand=True)
@@ -37,12 +39,13 @@ class TranslationPanel(tk.Frame):
         # Source language indicator (auto-filled from detection)
         src_frame = tk.Frame(ctrl_row, bg=Theme.BG_SUBRACK, relief="sunken", bd=1, padx=6, pady=2)
         src_frame.pack(side="left")
-        tk.Label(
-            src_frame, text="SOURCE:", font=("Inter", 7, "bold"),
+        self.lbl_src_title = tk.Label(
+            src_frame, text=_t("tp_source", "SOURCE:"), font=("Inter", 7, "bold"),
             fg=Theme.TEXT_DIM, bg=Theme.BG_SUBRACK
-        ).pack(side="left")
+        )
+        self.lbl_src_title.pack(side="left")
         self.lbl_source_lang = tk.Label(
-            src_frame, text="Auto-Detect", font=("Inter", 8, "bold"),
+            src_frame, text=_t("tp_auto_detect", "Auto-Detect"), font=("Inter", 8, "bold"),
             fg=Theme.COLOR_CYAN, bg=Theme.BG_SUBRACK
         )
         self.lbl_source_lang.pack(side="left", padx=(4, 0))
@@ -56,10 +59,11 @@ class TranslationPanel(tk.Frame):
         # Target language dropdown
         tgt_frame = tk.Frame(ctrl_row, bg=Theme.BG_SUBRACK, relief="sunken", bd=1, padx=6, pady=2)
         tgt_frame.pack(side="left")
-        tk.Label(
-            tgt_frame, text="TARGET:", font=("Inter", 7, "bold"),
+        self.lbl_tgt_title = tk.Label(
+            tgt_frame, text=_t("tp_target", "TARGET:"), font=("Inter", 7, "bold"),
             fg=Theme.TEXT_DIM, bg=Theme.BG_SUBRACK
-        ).pack(side="left")
+        )
+        self.lbl_tgt_title.pack(side="left")
 
         # Build sorted language list for dropdown
         self._lang_items = sorted(TRANSLATION_LANGUAGES.items(), key=lambda x: x[1])
@@ -77,7 +81,7 @@ class TranslationPanel(tk.Frame):
 
         # Translate Button
         self.btn_translate = tk.Button(
-            ctrl_row, text="🌐 TRANSLATE", font=("Inter", 8, "bold"),
+            ctrl_row, text=_t("tp_btn_translate", "🌐 TRANSLATE"), font=("Inter", 8, "bold"),
             bg=Theme.COLOR_BLUE, fg="#ffffff", relief="raised", bd=2,
             padx=12, pady=2, command=self._on_translate_click,
             activebackground="#0369a1", activeforeground="#ffffff", cursor="hand2"
@@ -86,7 +90,7 @@ class TranslationPanel(tk.Frame):
 
         # Copy Translation Button
         self.btn_copy = tk.Button(
-            ctrl_row, text="📋 Copy", font=("Inter", 7, "bold"),
+            ctrl_row, text=_t("tp_btn_copy", "📋 Copy"), font=("Inter", 7, "bold"),
             bg=Theme.BG_HEADER, fg=Theme.TEXT_MAIN, relief="raised", bd=1,
             padx=5, pady=2, command=self._copy_translation
         )
@@ -95,10 +99,11 @@ class TranslationPanel(tk.Frame):
         # Translated Output Text Box (with scrollbar)
         out_hdr = tk.Frame(body, bg=Theme.BG_PANEL)
         out_hdr.pack(fill="x", pady=(2, 1))
-        tk.Label(
-            out_hdr, text="TRANSLATED OUTPUT:", font=("Inter", 7, "bold"),
+        self.lbl_out_title = tk.Label(
+            out_hdr, text=_t("tp_output_lbl", "TRANSLATED OUTPUT:"), font=("Inter", 7, "bold"),
             fg=Theme.TEXT_MUTED, bg=Theme.BG_PANEL
-        ).pack(side="left")
+        )
+        self.lbl_out_title.pack(side="left")
         self.lbl_status = tk.Label(
             out_hdr, text="", font=("Consolas", 7),
             fg=Theme.TEXT_DIM, bg=Theme.BG_PANEL
@@ -181,9 +186,19 @@ class TranslationPanel(tk.Frame):
             self._source_text, self._source_lang, target_code, _on_result
         )
 
+    def refresh_i18n(self):
+        self.lbl_hdr.config(text=_t("tp_header", "● REAL-TIME SPEECH TRANSLATION ENGINE"))
+        self.lbl_src_title.config(text=_t("tp_source", "SOURCE:"))
+        if self._source_lang == "auto":
+            self.lbl_source_lang.config(text=_t("tp_auto_detect", "Auto-Detect"))
+        self.lbl_tgt_title.config(text=_t("tp_target", "TARGET:"))
+        self.btn_translate.config(text=_t("tp_btn_translate", "🌐 TRANSLATE"))
+        self.btn_copy.config(text=_t("tp_btn_copy", "📋 Copy"))
+        self.lbl_out_title.config(text=_t("tp_output_lbl", "TRANSLATED OUTPUT:"))
+
     def _display_result(self, result: dict, target_code: str):
         """Display translation result on the GUI thread."""
-        self.btn_translate.config(text="🌐 TRANSLATE", state="normal", bg=Theme.COLOR_BLUE)
+        self.btn_translate.config(text=_t("tp_btn_translate", "🌐 TRANSLATE"), state="normal", bg=Theme.COLOR_BLUE)
 
         self.txt_output.delete("1.0", "end")
         if result.get("success"):
@@ -205,5 +220,5 @@ class TranslationPanel(tk.Frame):
         if text and not text.startswith("[ "):
             self.clipboard_clear()
             self.clipboard_append(text)
-            self.btn_copy.config(text="✓ Copied")
-            self.after(1500, lambda: self.btn_copy.config(text="📋 Copy"))
+            self.btn_copy.config(text=_t("tp_copied", "✓ Copied"))
+            self.after(1500, lambda: self.btn_copy.config(text=_t("tp_btn_copy", "📋 Copy")))

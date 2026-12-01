@@ -12,6 +12,7 @@ import tkinter as tk
 from tkinter import ttk
 from app.theme import Theme
 from core.languages_db import get_all_languages_list, get_language
+from core.i18n import t as _t
 
 _languages_instance = None
 
@@ -21,7 +22,7 @@ class LanguagesDialog(tk.Toplevel):
 
     def __init__(self, parent):
         super().__init__(parent)
-        self.title("World Languages Directory (158 Spoken Languages) — LangVoi Studio")
+        self.title(_t("dlg_langs_title", "World Languages Directory (158 Spoken Languages) — LangVoi Studio"))
         self.configure(bg=Theme.BG_ROOT)
 
         # 1. Screen-Aware Auto-Geometry & Centering
@@ -56,7 +57,7 @@ class LanguagesDialog(tk.Toplevel):
         hdr_txt.pack(side="left", fill="both", expand=True, pady=6)
         tk.Label(
             hdr_txt,
-            text="WORLD LANGUAGES DIRECTORY & CLASSIFICATION DATABASE",
+            text=_t("dlg_langs_hdr", "WORLD LANGUAGES DIRECTORY & CLASSIFICATION DATABASE"),
             font=Theme.FONT_TITLE,
             fg=Theme.COLOR_CYAN,
             bg=Theme.BG_HEADER,
@@ -73,7 +74,7 @@ class LanguagesDialog(tk.Toplevel):
 
         btn_close = tk.Button(
             banner,
-            text="✕ Close",
+            text=f"✕ {_t('dlg_close', 'Close')}",
             command=self._on_close,
             font=Theme.FONT_SUBTITLE,
             bg=Theme.BG_PANEL,

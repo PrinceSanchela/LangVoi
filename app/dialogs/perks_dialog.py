@@ -14,12 +14,13 @@ import webbrowser
 import tkinter as tk
 from tkinter import ttk
 from app.theme import Theme
+from core.i18n import t as _t
 
 
 def show_perks_dialog(parent):
     """Opens the sleek, high-trust Creator Perks Hub & Exclusive Partner Deals dialog."""
     dlg = tk.Toplevel(parent)
-    dlg.title("LangVoi — Creator Perks Hub & Partner Deals")
+    dlg.title(_t("dlg_perks_title", "LangVoi — Creator Perks Hub & Partner Deals"))
 
     # Responsive screen sizing
     screen_w = dlg.winfo_screenwidth()
@@ -42,7 +43,7 @@ def show_perks_dialog(parent):
 
     tk.Label(
         top_badge_row,
-        text="🎁 LANGVOI CREATOR PERKS & PARTNER HUB",
+        text=_t("dlg_perks_hdr", "🎁 LANGVOI CREATOR PERKS & PARTNER HUB"),
         font=("Inter", 12, "bold"),
         fg="#fbbf24",
         bg="#131926"

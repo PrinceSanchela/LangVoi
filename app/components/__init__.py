@@ -10,6 +10,7 @@ from .recorder_panel import RecorderPanelComponent
 from .toolbar import ToolbarComponent
 from .status_bar import StatusBarComponent
 from .languages_view import EmbeddedLanguagesConsole
+from .audio_editor_panel import AudioEditorComponent
 
 __all__ = [
     "OscilloscopeComponent",
@@ -20,5 +21,6 @@ __all__ = [
     "RecorderPanelComponent",
     "ToolbarComponent",
     "StatusBarComponent",
-    "EmbeddedLanguagesConsole"
+    "EmbeddedLanguagesConsole",
+    "AudioEditorComponent",
 ]

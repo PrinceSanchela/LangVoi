@@ -16,6 +16,7 @@ Features:
 import tkinter as tk
 import numpy as np
 from app.theme import Theme
+from core.i18n import t as _t
 
 
 class OscilloscopeComponent(tk.Frame):
@@ -411,9 +412,12 @@ class OscilloscopeComponent(tk.Frame):
     # TOOL MODE & SHIFT CONTROLS (PROFESSIONAL DAW NAVIGATION)
     # =========================================================================
     def set_tool_mode(self, mode: str):
-        """Sets active tool mode: 'pointer' (scrub/seek) or 'hand' (move/shift waveform)."""
-        self.tool_mode = "hand" if mode == "hand" else "pointer"
-        cursor = "fleur" if self.tool_mode == "hand" else "crosshair"
+        """Sets active tool mode: 'pointer' (scrub/seek), 'hand' (move/shift), or 'select' (edit range)."""
+        if mode in ("hand", "select"):
+            self.tool_mode = mode
+        else:
+            self.tool_mode = "pointer"
+        cursor = "fleur" if self.tool_mode == "hand" else ("xterm" if self.tool_mode == "select" else "crosshair")
         self.canvas.config(cursor=cursor)
 
     def toggle_tool_mode(self):
@@ -421,6 +425,26 @@ class OscilloscopeComponent(tk.Frame):
         new_mode = "hand" if self.tool_mode != "hand" else "pointer"
         self.set_tool_mode(new_mode)
         return self.tool_mode
+
+    def zoom_to_selection(self, start_sec: float, end_sec: float):
+        """Zooms and pans the Master Oscilloscope to frame [start_sec, end_sec]."""
+        if self.duration <= 0:
+            return
+        s = max(0.0, min(self.duration, float(start_sec)))
+        e = max(s, min(self.duration, float(end_sec)))
+        span = e - s
+        if span <= 0.02:
+            self.zoom_level = 1.0
+            self.view_offset = 0.0
+        else:
+            pad = span * 0.12
+            target_span = min(self.duration, span + 2.0 * pad)
+            self.zoom_level = max(1.0, min(self.MAX_ZOOM, self.duration / max(0.05, target_span)))
+            vis_dur = self.duration / self.zoom_level
+            self.view_offset = max(0.0, min(self.duration - vis_dur, s - pad))
+        self._schedule_fast_update()
+        if self.on_zoom:
+            self.on_zoom(self.zoom_level)
 
     def shift_left(self, ratio: float = 0.25):
         """Shifts visible zoomed window to the left by a fraction of visible duration."""
@@ -660,12 +684,19 @@ class OscilloscopeComponent(tk.Frame):
         return ((t - self.view_offset) / max(0.0001, vis_dur)) * float(w)
 
     def _handle_click(self, event):
-        """Handle mouse click: in hand mode shifts waveform, in pointer mode jumps playhead."""
+        """Handle mouse click: in hand mode shifts waveform, in select mode starts selection, in pointer mode jumps playhead."""
         if self._is_recording or self.duration <= 0 or self.audio_raw is None:
             return
 
         if self.tool_mode == "hand" or (event.state & 0x0008):
             self._start_pan(event)
+            return
+
+        if self.tool_mode == "select":
+            t = self._canvas_x_to_time(event.x)
+            self._is_selecting = True
+            self._sel_anchor = t
+            self.set_selection(t, t)
             return
 
         self.current_sec = self._canvas_x_to_time(event.x)
@@ -675,12 +706,22 @@ class OscilloscopeComponent(tk.Frame):
             self.on_seek(self.current_sec, start_play=True)
 
     def _handle_drag(self, event):
-        """Handle mouse drag: in hand mode pans waveform, in pointer mode scrubs audio."""
+        """Handle mouse drag: in hand mode pans waveform, in select mode drags selection, in pointer mode scrubs audio."""
         if self._is_recording or self.duration <= 0 or self.audio_raw is None:
             return
 
         if self._is_panning:
             self._do_pan(event)
+            return
+
+        if getattr(self, "_is_selecting", False):
+            t = self._canvas_x_to_time(event.x)
+            s = min(self._sel_anchor, t)
+            e = max(self._sel_anchor, t)
+            self.set_selection(s, e)
+            cb = getattr(self, "on_selection_change", None)
+            if cb:
+                cb(s, e)
             return
 
         self.current_sec = self._canvas_x_to_time(event.x)
@@ -693,6 +734,28 @@ class OscilloscopeComponent(tk.Frame):
         """Handle mouse button release."""
         if self._is_panning:
             self._end_pan(event)
+            return
+        if getattr(self, "_is_selecting", False):
+            self._is_selecting = False
+            t = self._canvas_x_to_time(event.x)
+            s = min(self._sel_anchor, t)
+            e = max(self._sel_anchor, t)
+            if abs(e - s) < 0.05:
+                # Single click in select mode seeks playhead and resets selection to full
+                self.set_selection(0.0, self.duration)
+                cb = getattr(self, "on_selection_change", None)
+                if cb:
+                    cb(0.0, self.duration)
+                self.current_sec = t
+                self._update_playhead_and_highlights()
+                self._update_overview_needle()
+                if self.on_seek:
+                    self.on_seek(self.current_sec, start_play=False)
+            else:
+                self.set_selection(s, e)
+                cb = getattr(self, "on_selection_change", None)
+                if cb:
+                    cb(s, e)
 
     def _handle_ruler_click(self, event):
         """Click on time ruler jumps playhead."""
@@ -990,7 +1053,7 @@ class OscilloscopeComponent(tk.Frame):
             self._update_overview_lens()
         else:
             self.overview_canvas.create_text(
-                ow / 2, 8, text="TRACK OVERVIEW & TIMELINE SHIFT RAIL",
+                ow / 2, 8, text=_t("osc_rail", "TRACK OVERVIEW & TIMELINE SHIFT RAIL"),
                 fill="#334155", font=("Inter", 7, "bold")
             )
             self.overview_canvas.create_line(-10, 0, -10, 16, fill="#f43f5e", width=1.5, tags="overview_needle")
@@ -1045,6 +1108,45 @@ class OscilloscopeComponent(tk.Frame):
         self.overview_canvas.tag_raise("overview_grip_r")
         self.overview_canvas.tag_raise("overview_needle")
 
+    def refresh_i18n(self):
+        self._render_overview_minimap()
+        self.redraw()
+
+    def set_selection(self, start_sec: float, end_sec: float):
+        """Highlights an edit selection range directly on the Master Oscilloscope."""
+        self.sel_start = max(0.0, float(start_sec))
+        self.sel_end = max(self.sel_start, float(end_sec))
+        self._draw_selection_overlay()
+
+    def clear_selection(self):
+        self.sel_start = 0.0
+        self.sel_end = 0.0
+        self.canvas.delete("editor_sel")
+
+    def _draw_selection_overlay(self):
+        self.canvas.delete("editor_sel")
+        s = getattr(self, "sel_start", 0.0)
+        e = getattr(self, "sel_end", 0.0)
+        if self.duration <= 0 or e <= s:
+            return
+        w = max(1, self.canvas.winfo_width())
+        h = max(1, self.canvas.winfo_height())
+        vis_dur = self.duration / max(1.0, self.zoom_level)
+        x1 = ((s - self.view_offset) / vis_dur) * w
+        x2 = ((e - self.view_offset) / vis_dur) * w
+        if x2 < 0 or x1 > w:
+            return
+        x1c = max(0, min(w, x1))
+        x2c = max(0, min(w, x2))
+        if x2c > x1c:
+            self.canvas.create_rectangle(
+                x1c, 0, x2c, h,
+                fill="#0ea5e9", stipple="gray12", outline="", tags="editor_sel"
+            )
+            self.canvas.create_line(x1c, 0, x1c, h, fill="#22d3ee", width=2, tags="editor_sel")
+            self.canvas.create_line(x2c, 0, x2c, h, fill="#f59e0b", width=2, tags="editor_sel")
+            self.canvas.tag_lower("editor_sel")
+
     def _render_waveform_bars(self, w: int, h: int):
         """Vectorized NumPy slice + bar coordinate update (zero canvas item recreation)."""
         cy = h / 2.0
@@ -1067,12 +1169,12 @@ class OscilloscopeComponent(tk.Frame):
             )
             self.canvas.create_text(
                 w / 2, cy - 10,
-                text="● MASTER AUDIO OSCILLOSCOPE • READY FOR AUDIO INPUT",
+                text=_t("osc_idle_title", "● MASTER AUDIO OSCILLOSCOPE • READY FOR AUDIO INPUT"),
                 fill=Theme.COLOR_CYAN, font=("Inter", 9, "bold"), tags="empty_prompt"
             )
             self.canvas.create_text(
                 w / 2, cy + 10,
-                text="📥 DRAG & DROP ANY AUDIO FILE HERE  •  or click '📁 Open Audio...'",
+                text=_t("osc_idle_hint", "📥 DRAG & DROP ANY AUDIO FILE HERE  •  or click '📁 Open Audio...'"),
                 fill="#94a3b8", font=("Inter", 8, "bold"), tags="empty_prompt"
             )
             return
@@ -1167,3 +1269,4 @@ class OscilloscopeComponent(tk.Frame):
         self.canvas.itemconfigure("playhead_cap_top", fill="#00f2fe")
         self.canvas.itemconfigure("playhead_cap_bottom", fill="#00f2fe")
         self._update_playhead_and_highlights()
+        self._draw_selection_overlay()

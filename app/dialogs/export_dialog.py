@@ -7,11 +7,12 @@ import time
 import json
 import csv
 from tkinter import filedialog, messagebox
+from core.i18n import t as _t
 
 
 def show_export_dialog(parent, current_filename: str, metrics: dict, lang_results: dict):
     if not metrics or not lang_results:
-        messagebox.showinfo("Export", "No voice analysis data available to export. Please open or record audio first.")
+        messagebox.showinfo(_t("tb_export", "Export"), _t("dlg_exp_empty", "No voice analysis data available to export. Please open or record audio first."))
         return
 
     primary = lang_results.get("primary", {})
@@ -25,7 +26,7 @@ def show_export_dialog(parent, current_filename: str, metrics: dict, lang_result
         pass
 
     save_kwargs = dict(
-        title="Export Laboratory Acoustic & Linguistic Report",
+        title=_t("dlg_exp_title", "Export Laboratory Acoustic & Linguistic Report"),
         defaultextension=".html",
         filetypes=[("Printable HTML / PDF Report", "*.html"), ("JSON Telemetry Dataset", "*.json"), ("CSV Spreadsheet", "*.csv")]
     )

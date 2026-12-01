@@ -5,6 +5,7 @@ Displays 8 Pro Hardware Telemetry KPI meters in a clean responsive grid.
 
 import tkinter as tk
 from app.theme import Theme
+from core.i18n import t as _t
 
 
 class TelemetryRackComponent(tk.Frame):
@@ -14,7 +15,8 @@ class TelemetryRackComponent(tk.Frame):
         # Header
         hdr = tk.Frame(self, bg=Theme.BG_HEADER, height=22)
         hdr.pack(side="top", fill="x")
-        tk.Label(hdr, text="● ACOUSTIC BIOMETRICS & VOICE TELEMETRY MATRIX", font=Theme.FONT_SUBTITLE, fg=Theme.COLOR_GREEN, bg=Theme.BG_HEADER).pack(side="left", padx=6)
+        self.lbl_hdr = tk.Label(hdr, text=_t("tel_header", "● ACOUSTIC BIOMETRICS & VOICE TELEMETRY MATRIX"), font=Theme.FONT_SUBTITLE, fg=Theme.COLOR_GREEN, bg=Theme.BG_HEADER)
+        self.lbl_hdr.pack(side="left", padx=6)
 
         body = tk.Frame(self, bg=Theme.BG_PANEL, padx=6, pady=4)
         body.pack(fill="both", expand=True)
@@ -23,15 +25,16 @@ class TelemetryRackComponent(tk.Frame):
         m_grid.pack(fill="both", expand=True)
 
         self.kpi_labels = {}
+        self.kpi_title_labels = {}
         cards = [
-            ("PITCH F0", "kpi_pitch", "0.0 Hz", "Range: 0 - 0 Hz"),
-            ("VOCAL REGISTER", "kpi_register", "Unclassified", "Pitch Jitter: ±0 Hz"),
-            ("SIGNAL-TO-NOISE (SNR)", "kpi_snr", "0.0 dB", "Studio Reference"),
-            ("SPEAKING TEMPO", "kpi_tempo", "0 WPM", "0.0 syl/sec"),
-            ("VOICE ACTIVITY (VAD)", "kpi_vad", "0.0%", "0 pauses (avg 0.0s)"),
-            ("TIMBRE (CENTROID)", "kpi_timbre", "0 Hz", "Balanced Voice"),
-            ("PEAK & RMS LOUDNESS", "kpi_loudness", "0.0 dBFS", "RMS: -0.0 dBFS"),
-            ("DYNAMIC RANGE & ZCR", "kpi_dyn", "0.0 dB", "ZCR: 0.0000"),
+            (_t("kpi_pitch", "PITCH F0"), "kpi_pitch", "0.0 Hz", "Range: 0 - 0 Hz"),
+            (_t("kpi_register", "VOCAL REGISTER"), "kpi_register", "Unclassified", "Pitch Jitter: ±0 Hz"),
+            (_t("kpi_snr", "SIGNAL-TO-NOISE (SNR)"), "kpi_snr", "0.0 dB", "Studio Reference"),
+            (_t("kpi_tempo", "SPEAKING TEMPO"), "kpi_tempo", "0 WPM", "0.0 syl/sec"),
+            (_t("kpi_vad", "VOICE ACTIVITY (VAD)"), "kpi_vad", "0.0%", "0 pauses (avg 0.0s)"),
+            (_t("kpi_timbre", "TIMBRE (CENTROID)"), "kpi_timbre", "0 Hz", "Balanced Voice"),
+            (_t("kpi_loudness", "PEAK & RMS LOUDNESS"), "kpi_loudness", "0.0 dBFS", "RMS: -0.0 dBFS"),
+            (_t("kpi_dyn", "DYNAMIC RANGE & ZCR"), "kpi_dyn", "0.0 dB", "ZCR: 0.0000"),
         ]
 
         for i, (title, key, val, sub) in enumerate(cards):
@@ -42,12 +45,19 @@ class TelemetryRackComponent(tk.Frame):
             m_grid.grid_columnconfigure(col, weight=1)
             m_grid.grid_rowconfigure(row, weight=1)
 
-            tk.Label(box, text=title, font=("Inter", 7, "bold"), fg=Theme.TEXT_DIM, bg=Theme.BG_SUBRACK).pack(anchor="w")
+            t_lbl = tk.Label(box, text=title, font=("Inter", 7, "bold"), fg=Theme.TEXT_DIM, bg=Theme.BG_SUBRACK)
+            t_lbl.pack(anchor="w")
+            self.kpi_title_labels[key] = t_lbl
             v_lbl = tk.Label(box, text=val, font=("Consolas", 10, "bold"), fg="#ffffff", bg=Theme.BG_SUBRACK)
             v_lbl.pack(anchor="w", pady=0)
             s_lbl = tk.Label(box, text=sub, font=("Consolas", 7), fg=Theme.TEXT_MUTED, bg=Theme.BG_SUBRACK)
             s_lbl.pack(anchor="w")
             self.kpi_labels[key] = (v_lbl, s_lbl)
+
+    def refresh_i18n(self):
+        self.lbl_hdr.config(text=_t("tel_header", "● ACOUSTIC BIOMETRICS & VOICE TELEMETRY MATRIX"))
+        for key, lbl in self.kpi_title_labels.items():
+            lbl.config(text=_t(key))
 
     def reset(self):
         """Resets all KPI telemetry displays to neutral idle values."""
