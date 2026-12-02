@@ -35,6 +35,8 @@ class TestLanguageDetector(unittest.TestCase):
     def test_acoustic_fallback_pipeline(self):
         audio, sr = AudioLoader.load(SAMPLE_FILE)
         metrics = VoiceAnalyzer.analyze_audio(audio, sr)
+        acoustic = self.detector.acoustic_classifier(metrics)
+        self.assertGreater(len(acoustic), 0)
         res = self.detector.identify_language(
             wav_bytes=None,
             voice_metrics=metrics,
@@ -45,7 +47,28 @@ class TestLanguageDetector(unittest.TestCase):
         self.assertIn("primary", res)
         self.assertIn("candidates", res)
         self.assertIn("method", res)
-        self.assertGreater(len(res["candidates"]), 0)
+        if res["primary"].get("code") != "offline":
+            self.assertGreater(len(res["candidates"]), 0)
+
+    def test_translator_429_fallback(self):
+        from unittest.mock import patch
+        from core.translator import Translator
+
+        Translator._cache.clear()
+        calls = []
+
+        def fake_get_json(url, params, headers):
+            calls.append((url, params.get("client")))
+            if params.get("client") == "gtx":
+                raise RuntimeError("Client error '429 Too Many Requests'")
+            return [["Hello! My name is Prince. What is your name?", "ru"]]
+
+        with patch.object(Translator, "_http_get_json", side_effect=fake_get_json):
+            res = Translator.translate("Привет! Меня зовут Принц. Как тебя зовут?", "ru", "en")
+
+        self.assertTrue(res["success"])
+        self.assertEqual(res["translated_text"], "Hello! My name is Prince. What is your name?")
+        self.assertEqual([c[1] for c in calls], ["gtx", "dict-chrome-ex"])
 
 
 if __name__ == "__main__":

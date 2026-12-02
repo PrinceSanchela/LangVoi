@@ -11,12 +11,13 @@ import webbrowser
 import tkinter as tk
 from tkinter import ttk
 from app.theme import Theme
+from core.i18n import t as _t
 
 
 def show_gear_dialog(parent):
     """Opens the sleek, high-trust studio hardware & gear recommendations dialog."""
     dlg = tk.Toplevel(parent)
-    dlg.title("LangVoi — Recommended Studio Hardware & Microphones")
+    dlg.title(_t("dlg_gear_title", "LangVoi — Recommended Studio Hardware & Microphones"))
     
     # Screen-aware responsive sizing
     screen_w = dlg.winfo_screenwidth()
@@ -36,7 +37,7 @@ def show_gear_dialog(parent):
     
     tk.Label(
         hdr, 
-        text="🎙️ STUDIO HARDWARE & CREATOR GEAR STOREFRONT", 
+        text=_t("dlg_gear_hdr", "🎙️ STUDIO HARDWARE & CREATOR GEAR STOREFRONT"), 
         font=("Inter", 12, "bold"), 
         fg=Theme.COLOR_GREEN, 
         bg=Theme.BG_HEADER

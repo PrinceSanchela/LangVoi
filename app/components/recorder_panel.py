@@ -10,6 +10,7 @@ Manages automatic system detection & manual selection of:
 import tkinter as tk
 from app.theme import Theme
 from core.audio_engine import AudioEngine
+from core.i18n import t as _t
 
 
 class RecorderPanelComponent(tk.Frame):
@@ -30,7 +31,7 @@ class RecorderPanelComponent(tk.Frame):
 
         # 1. Microphone Input Device Selector (Auto-detect + Manual with zero clipping & radio checkmarks)
         self.mb_mic = tk.Menubutton(
-            row, text="🎙️ Mic: Auto Default ▾",
+            row, text=_t("rec_mic_auto", "🎙️ Mic: Auto Default ▾"),
             font=("Segoe UI", 8, "bold"), bg="#151d2a", activebackground="#1e293b",
             fg=Theme.COLOR_CYAN, activeforeground="#ffffff",
             relief="solid", bd=1, padx=8, pady=3, cursor="hand2"
@@ -46,7 +47,7 @@ class RecorderPanelComponent(tk.Frame):
 
         # 2. Speaker Output Device Selector (Auto-detect + Manual with zero clipping & radio checkmarks)
         self.mb_spk = tk.Menubutton(
-            row, text="🔊 Spk: Auto Default ▾",
+            row, text=_t("rec_spk_auto", "🔊 Spk: Auto Default ▾"),
             font=("Segoe UI", 8, "bold"), bg="#151d2a", activebackground="#1e293b",
             fg=Theme.COLOR_CYAN, activeforeground="#ffffff",
             relief="solid", bd=1, padx=8, pady=3, cursor="hand2"
@@ -62,7 +63,7 @@ class RecorderPanelComponent(tk.Frame):
 
         # 3. Record Button
         self.btn_rec = tk.Button(
-            row, text="● Record", command=self._on_click,
+            row, text=_t("rec_btn", "● Record"), command=self._on_click,
             font=Theme.FONT_SUBTITLE, bg="#991b1b", activebackground="#dc2626",
             fg="#ffffff", relief="flat", bd=0, padx=10, pady=3, cursor="hand2"
         )
@@ -76,6 +77,16 @@ class RecorderPanelComponent(tk.Frame):
         self.lbl_timer.pack(side="left", padx=(5, 2))
 
         self.populate_devices()
+
+    def refresh_i18n(self):
+        if self.mic_var.get() == "auto":
+            self.mb_mic.config(text=_t("rec_mic_auto", "🎙️ Mic: Auto Default ▾"))
+        if self.spk_var.get() == "auto":
+            self.mb_spk.config(text=_t("rec_spk_auto", "🔊 Spk: Auto Default ▾"))
+        if self.btn_rec.cget("bg") == "#991b1b":
+            self.btn_rec.config(text=_t("rec_btn", "● Record"))
+        else:
+            self.btn_rec.config(text=_t("rec_stop", "■ Stop"))
 
     def populate_devices(self):
         """Populates microphones and speakers menus with verified physical devices and smart auto-detection."""
@@ -169,6 +180,16 @@ class RecorderPanelComponent(tk.Frame):
     def rescan_devices(self):
         """Refreshes hardware audio device lists from the operating system in real-time."""
         self.populate_devices()
+
+    def refresh_i18n(self):
+        if self.mic_var.get() == "auto":
+            self.mb_mic.config(text=_t("rec_mic_auto", "🎙️ Mic: Auto Default ▾"))
+        if self.spk_var.get() == "auto":
+            self.mb_spk.config(text=_t("rec_spk_auto", "🔊 Spk: Auto Default ▾"))
+        if self.btn_rec.cget("bg") == "#991b1b":
+            self.btn_rec.config(text=_t("rec_btn", "● Record"))
+        else:
+            self.btn_rec.config(text=_t("rec_stop", "■ Stop"))
 
     def _select_input(self, dev_id, display_name):
         self.selected_input_id = dev_id
